@@ -1470,6 +1470,11 @@ export const fr: TranslationResources = {
         description: "Lignes conservées dans le tampon du terminal intégré",
         accessibilityLabel: "Lignes de défilementTerminal",
       },
+      composerHistory: {
+        label: "Historique de saisie",
+        description: "Prompts envoyés conservés pour l'historique avec les flèches",
+        accessibilityLabel: "Entrées de l'historique de saisie",
+      },
       language: {
         label: "Langue",
         description: "Langue de l'application",

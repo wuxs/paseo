@@ -1430,6 +1430,11 @@ export const ar: TranslationResources = {
         description: "يتم الاحتفاظ بالخطوط في المخزن المؤقت الطرفي المدمج",
         accessibilityLabel: "خطوط التمرير Terminal",
       },
+      composerHistory: {
+        label: "سجل الإدخال",
+        description: "المطالبات المرسلة المحفوظة للتنقل بمفاتيح الأسهم",
+        accessibilityLabel: "عدد عناصر سجل الإدخال",
+      },
       language: {
         label: "لغة",
         description: "لغة التطبيق",

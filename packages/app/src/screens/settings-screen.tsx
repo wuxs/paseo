@@ -54,6 +54,7 @@ import { AppearanceSection } from "@/screens/settings/appearance/appearance-sect
 import {
   useAppSettings,
   useSettings,
+  parseComposerInputHistoryLimit,
   parseTerminalScrollbackLines,
   type AppSettings,
   type SendBehavior,
@@ -255,6 +256,7 @@ interface GeneralSectionProps {
   handleSendBehaviorChange: (behavior: SendBehavior) => void;
   handleServiceUrlBehaviorChange: (behavior: ServiceUrlBehavior) => void;
   handleLanguageChange: (language: AppLanguage) => void;
+  handleComposerInputHistoryLimitChange: (limit: number) => void;
   handleTerminalScrollbackLinesChange: (lines: number) => void;
 }
 
@@ -311,6 +313,7 @@ function GeneralSection({
   handleSendBehaviorChange,
   handleServiceUrlBehaviorChange,
   handleLanguageChange,
+  handleComposerInputHistoryLimitChange,
   handleTerminalScrollbackLinesChange,
 }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
@@ -333,6 +336,26 @@ function GeneralSection({
   const [terminalScrollbackValue, setTerminalScrollbackValue] = useState(
     String(settings.terminalScrollbackLines),
   );
+  const [composerInputHistoryLimitValue, setComposerInputHistoryLimitValue] = useState(
+    String(settings.composerInputHistoryLimit),
+  );
+
+  const handleComposerInputHistoryLimitChangeText = useCallback((value: string) => {
+    setComposerInputHistoryLimitValue(value.replace(/[^\d]/g, ""));
+  }, []);
+
+  const commitComposerInputHistoryLimit = useCallback(() => {
+    const parsed = parseComposerInputHistoryLimit(composerInputHistoryLimitValue);
+    const nextValue = parsed ?? settings.composerInputHistoryLimit;
+    setComposerInputHistoryLimitValue(String(nextValue));
+    if (nextValue !== settings.composerInputHistoryLimit) {
+      handleComposerInputHistoryLimitChange(nextValue);
+    }
+  }, [
+    composerInputHistoryLimitValue,
+    handleComposerInputHistoryLimitChange,
+    settings.composerInputHistoryLimit,
+  ]);
 
   const handleTerminalScrollbackChangeText = useCallback((value: string) => {
     setTerminalScrollbackValue(value.replace(/[^\d]/g, ""));
@@ -354,6 +377,10 @@ function GeneralSection({
   useEffect(() => {
     setTerminalScrollbackValue(String(settings.terminalScrollbackLines));
   }, [settings.terminalScrollbackLines]);
+
+  useEffect(() => {
+    setComposerInputHistoryLimitValue(String(settings.composerInputHistoryLimit));
+  }, [settings.composerInputHistoryLimit]);
 
   return (
     <SettingsSection title={t("settings.general.title")}>
@@ -427,6 +454,27 @@ function GeneralSection({
         <View style={ROW_WITH_BORDER_STYLE}>
           <View style={settingsStyles.rowContent}>
             <Text style={settingsStyles.rowTitle}>
+              {t("settings.general.composerHistory.label")}
+            </Text>
+            <Text style={settingsStyles.rowHint}>
+              {t("settings.general.composerHistory.description")}
+            </Text>
+          </View>
+          <TextInput
+            value={composerInputHistoryLimitValue}
+            onChangeText={handleComposerInputHistoryLimitChangeText}
+            onBlur={commitComposerInputHistoryLimit}
+            onSubmitEditing={commitComposerInputHistoryLimit}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            selectTextOnFocus
+            style={styles.numericInput}
+            accessibilityLabel={t("settings.general.composerHistory.accessibilityLabel")}
+          />
+        </View>
+        <View style={ROW_WITH_BORDER_STYLE}>
+          <View style={settingsStyles.rowContent}>
+            <Text style={settingsStyles.rowTitle}>
               {t("settings.general.terminalScrollback.label")}
             </Text>
             <Text style={settingsStyles.rowHint}>
@@ -441,7 +489,7 @@ function GeneralSection({
             keyboardType="number-pad"
             inputMode="numeric"
             selectTextOnFocus
-            style={styles.terminalScrollbackInput}
+            style={styles.numericInput}
             accessibilityLabel={t("settings.general.terminalScrollback.accessibilityLabel")}
           />
         </View>
@@ -1306,6 +1354,13 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
     [updateSettings],
   );
 
+  const handleComposerInputHistoryLimitChange = useCallback(
+    (composerInputHistoryLimit: number) => {
+      void updateSettings({ composerInputHistoryLimit });
+    },
+    [updateSettings],
+  );
+
   const handleTerminalScrollbackLinesChange = useCallback(
     (terminalScrollbackLines: number) => {
       void updateSettings({ terminalScrollbackLines });
@@ -1513,6 +1568,7 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
               handleSendBehaviorChange={handleSendBehaviorChange}
               handleServiceUrlBehaviorChange={handleServiceUrlBehaviorChange}
               handleLanguageChange={handleLanguageChange}
+              handleComposerInputHistoryLimitChange={handleComposerInputHistoryLimitChange}
               handleTerminalScrollbackLinesChange={handleTerminalScrollbackLinesChange}
             />
           );
@@ -1736,7 +1792,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,
   },
-  terminalScrollbackInput: {
+  numericInput: {
     width: 112,
     minHeight: 36,
     paddingVertical: theme.spacing[2],

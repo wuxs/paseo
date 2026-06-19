@@ -11,8 +11,6 @@ export interface ComposerInputHistoryNavigationResult {
   text: string | null;
 }
 
-const MAX_COMPOSER_INPUT_HISTORY = 50;
-
 export function createComposerInputHistoryState(): ComposerInputHistoryState {
   return { entries: [], cursor: null, draftBeforeNavigation: "" };
 }
@@ -20,15 +18,20 @@ export function createComposerInputHistoryState(): ComposerInputHistoryState {
 export function recordComposerInputHistory(
   state: ComposerInputHistoryState,
   text: string,
+  maxEntries: number,
 ): ComposerInputHistoryState {
+  const entryLimit = Math.floor(maxEntries);
   const trimmed = text.trim();
-  if (!trimmed) {
+  if (!trimmed || entryLimit <= 0) {
+    if (entryLimit <= 0 && state.entries.length > 0) {
+      return createComposerInputHistoryState();
+    }
     return state;
   }
 
   const entries = state.entries.filter((entry) => entry !== trimmed);
   entries.push(trimmed);
-  const boundedEntries = entries.slice(-MAX_COMPOSER_INPUT_HISTORY);
+  const boundedEntries = entries.slice(-entryLimit);
   return { entries: boundedEntries, cursor: null, draftBeforeNavigation: "" };
 }
 

@@ -19,6 +19,9 @@ const VALID_WORKSPACE_TITLE_SOURCES = new Set<WorkspaceTitleSource>(["title", "b
 export const DEFAULT_TERMINAL_SCROLLBACK_LINES = 10_000;
 export const MIN_TERMINAL_SCROLLBACK_LINES = 0;
 export const MAX_TERMINAL_SCROLLBACK_LINES = 1_000_000;
+export const DEFAULT_COMPOSER_INPUT_HISTORY_LIMIT = 50;
+export const MIN_COMPOSER_INPUT_HISTORY_LIMIT = 0;
+export const MAX_COMPOSER_INPUT_HISTORY_LIMIT = 1_000;
 export const DEFAULT_UI_FONT_SIZE = 16; // == FONT_SIZE.base
 export const MIN_UI_FONT_SIZE = 11;
 export const MAX_UI_FONT_SIZE = 24;
@@ -32,6 +35,7 @@ export interface AppSettings {
   language: AppLanguage;
   sendBehavior: SendBehavior;
   serviceUrlBehavior: ServiceUrlBehavior;
+  composerInputHistoryLimit: number;
   terminalScrollbackLines: number;
   uiFontFamily: string; // "" = platform default UI stack
   monoFontFamily: string; // "" = platform default mono stack
@@ -51,6 +55,7 @@ export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
   language: "system",
   sendBehavior: "interrupt",
   serviceUrlBehavior: "ask",
+  composerInputHistoryLimit: DEFAULT_COMPOSER_INPUT_HISTORY_LIMIT,
   terminalScrollbackLines: DEFAULT_TERMINAL_SCROLLBACK_LINES,
   uiFontFamily: "",
   monoFontFamily: "",
@@ -169,6 +174,12 @@ function pickAppSettings(stored: Partial<AppSettings>): Partial<AppSettings> {
   ) {
     result.serviceUrlBehavior = stored.serviceUrlBehavior;
   }
+  const composerInputHistoryLimit = parseComposerInputHistoryLimit(
+    stored.composerInputHistoryLimit,
+  );
+  if (composerInputHistoryLimit !== null) {
+    result.composerInputHistoryLimit = composerInputHistoryLimit;
+  }
   const terminalScrollbackLines = parseTerminalScrollbackLines(stored.terminalScrollbackLines);
   if (terminalScrollbackLines !== null) {
     result.terminalScrollbackLines = terminalScrollbackLines;
@@ -228,6 +239,22 @@ export function parseTerminalScrollbackLines(value: unknown): number | null {
   return Math.min(
     MAX_TERMINAL_SCROLLBACK_LINES,
     Math.max(MIN_TERMINAL_SCROLLBACK_LINES, Math.floor(numericValue)),
+  );
+}
+
+export function parseComposerInputHistoryLimit(value: unknown): number | null {
+  let numericValue = NaN;
+  if (typeof value === "number") {
+    numericValue = value;
+  } else if (typeof value === "string" && value.trim().length > 0) {
+    numericValue = Number(value);
+  }
+  if (!Number.isFinite(numericValue)) {
+    return null;
+  }
+  return Math.min(
+    MAX_COMPOSER_INPUT_HISTORY_LIMIT,
+    Math.max(MIN_COMPOSER_INPUT_HISTORY_LIMIT, Math.floor(numericValue)),
   );
 }
 

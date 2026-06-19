@@ -1436,6 +1436,11 @@ export const en = {
         description: "Lines kept in the built-in terminal buffer",
         accessibilityLabel: "Terminal scrollback lines",
       },
+      composerHistory: {
+        label: "Composer history",
+        description: "Submitted prompts kept for arrow-key history",
+        accessibilityLabel: "Composer history entries",
+      },
       language: {
         label: "Language",
         description: "App language",

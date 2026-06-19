@@ -1457,6 +1457,11 @@ export const ru: TranslationResources = {
         description: "Строки, хранящиеся во встроенном буфере терминала.",
         accessibilityLabel: "Линии прокрутки Terminal",
       },
+      composerHistory: {
+        label: "История ввода",
+        description: "Отправленные запросы для истории по клавишам со стрелками",
+        accessibilityLabel: "Записи истории ввода",
+      },
       language: {
         label: "Язык",
         description: "Язык приложения",

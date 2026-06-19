@@ -9,28 +9,34 @@ import {
 describe("composer input history", () => {
   it("records trimmed submitted inputs newest last and deduplicates", () => {
     let state = createComposerInputHistoryState();
-    state = recordComposerInputHistory(state, " first ");
-    state = recordComposerInputHistory(state, "second");
-    state = recordComposerInputHistory(state, "first");
+    state = recordComposerInputHistory(state, " first ", 50);
+    state = recordComposerInputHistory(state, "second", 50);
+    state = recordComposerInputHistory(state, "first", 50);
 
     expect(state.entries).toEqual(["second", "first"]);
   });
 
-  it("keeps the most recent 50 entries", () => {
+  it("keeps the configured number of recent entries", () => {
     let state = createComposerInputHistoryState();
-    for (let index = 0; index < 55; index += 1) {
-      state = recordComposerInputHistory(state, `message-${index}`);
+    for (let index = 0; index < 6; index += 1) {
+      state = recordComposerInputHistory(state, `message-${index}`, 3);
     }
 
-    expect(state.entries).toHaveLength(50);
-    expect(state.entries[0]).toBe("message-5");
-    expect(state.entries[49]).toBe("message-54");
+    expect(state.entries).toEqual(["message-3", "message-4", "message-5"]);
+  });
+
+  it("clears existing entries when the configured limit is zero", () => {
+    let state = createComposerInputHistoryState();
+    state = recordComposerInputHistory(state, "first", 50);
+    state = recordComposerInputHistory(state, "second", 0);
+
+    expect(state).toEqual(createComposerInputHistoryState());
   });
 
   it("navigates previous and next while restoring the draft from before navigation", () => {
     let state = createComposerInputHistoryState();
-    state = recordComposerInputHistory(state, "first");
-    state = recordComposerInputHistory(state, "second");
+    state = recordComposerInputHistory(state, "first", 50);
+    state = recordComposerInputHistory(state, "second", 50);
 
     const firstPrevious = navigateComposerInputHistory({
       state,

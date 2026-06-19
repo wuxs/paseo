@@ -1412,6 +1412,11 @@ export const zhCN: TranslationResources = {
         description: "内置终端缓冲区保留的行数",
         accessibilityLabel: "终端回滚行数",
       },
+      composerHistory: {
+        label: "输入历史",
+        description: "为上下键历史保留的已提交提示数",
+        accessibilityLabel: "输入历史条数",
+      },
       language: {
         label: "语言",
         description: "应用语言",

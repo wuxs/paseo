@@ -1272,7 +1272,11 @@ export function Composer({
       });
       if (!result.queued) return;
 
-      inputHistoryRef.current = recordComposerInputHistory(inputHistoryRef.current, queuedMessage);
+      inputHistoryRef.current = recordComposerInputHistory(
+        inputHistoryRef.current,
+        queuedMessage,
+        appSettings.composerInputHistoryLimit,
+      );
       applyUserInput(setUserInput, inputHistoryRef, "");
       setSelectedAttachments([]);
       resetSuppression();
@@ -1280,6 +1284,7 @@ export function Composer({
     },
     [
       agentId,
+      appSettings.composerInputHistoryLimit,
       clearSentAttachments,
       queueWriter,
       resetSuppression,
@@ -1310,7 +1315,11 @@ export function Composer({
         },
         submitMessage: async ({ message: submitText, attachments: submitAttachments }) => {
           await submitMessage(submitText, submitAttachments);
-          inputHistoryRef.current = recordComposerInputHistory(inputHistoryRef.current, submitText);
+          inputHistoryRef.current = recordComposerInputHistory(
+            inputHistoryRef.current,
+            submitText,
+            appSettings.composerInputHistoryLimit,
+          );
         },
         clearDraft,
         setUserInput,
@@ -1331,6 +1340,7 @@ export function Composer({
     },
     [
       allowEmptySubmit,
+      appSettings.composerInputHistoryLimit,
       clearDraft,
       completeSubmit,
       hasExternalContent,

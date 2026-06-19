@@ -1467,6 +1467,11 @@ export const es: TranslationResources = {
         description: "Líneas mantenidas en el búfer de terminal incorporado",
         accessibilityLabel: "Líneas del historial de terminal",
       },
+      composerHistory: {
+        label: "Historial de entrada",
+        description: "Prompts enviados guardados para el historial con flechas",
+        accessibilityLabel: "Entradas del historial de entrada",
+      },
       language: {
         label: "Idioma",
         description: "Idioma de la aplicación",

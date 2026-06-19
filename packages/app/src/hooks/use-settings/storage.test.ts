@@ -5,10 +5,12 @@ import {
   DEFAULT_APP_SETTINGS,
   DEFAULT_CLIENT_SETTINGS,
   DEFAULT_CODE_FONT_SIZE,
+  DEFAULT_COMPOSER_INPUT_HISTORY_LIMIT,
   DEFAULT_UI_FONT_SIZE,
   loadAppSettingsFromStorage,
   loadSettingsFromStorage,
   parseClampedFontSize,
+  parseComposerInputHistoryLimit,
   parseTerminalScrollbackLines,
   saveAppSettings,
   type SettingsDeps,
@@ -115,6 +117,30 @@ describe("loadAppSettingsFromStorage", () => {
     const result = await loadAppSettingsFromStorage(deps);
 
     expect(result.terminalScrollbackLines).toBe(1_000_000);
+  });
+
+  it("loads configured composer input history limit from app settings", async () => {
+    const deps = makeDeps({
+      storage: createInMemoryKeyValueStorage({
+        [APP_SETTINGS_KEY]: JSON.stringify({ composerInputHistoryLimit: 75 }),
+      }),
+    });
+
+    const result = await loadAppSettingsFromStorage(deps);
+
+    expect(result.composerInputHistoryLimit).toBe(75);
+  });
+
+  it("normalizes composer input history limit from storage", async () => {
+    const deps = makeDeps({
+      storage: createInMemoryKeyValueStorage({
+        [APP_SETTINGS_KEY]: JSON.stringify({ composerInputHistoryLimit: 1_000.9 }),
+      }),
+    });
+
+    const result = await loadAppSettingsFromStorage(deps);
+
+    expect(result.composerInputHistoryLimit).toBe(1_000);
   });
 
   it("migrates the legacy theme key into the new settings object", async () => {
@@ -291,6 +317,15 @@ describe("parseTerminalScrollbackLines", () => {
   });
 });
 
+describe("parseComposerInputHistoryLimit", () => {
+  it("clamps to the supported range and rejects non-numeric strings", () => {
+    expect(parseComposerInputHistoryLimit("-10")).toBe(0);
+    expect(parseComposerInputHistoryLimit(1_001)).toBe(1_000);
+    expect(parseComposerInputHistoryLimit("75")).toBe(75);
+    expect(parseComposerInputHistoryLimit("abc")).toBeNull();
+  });
+});
+
 describe("appearance settings", () => {
   it("defaults the appearance fields when an old blob omits them", async () => {
     const deps = makeDeps({
@@ -303,6 +338,7 @@ describe("appearance settings", () => {
 
     expect(result.uiFontFamily).toBe("");
     expect(result.monoFontFamily).toBe("");
+    expect(result.composerInputHistoryLimit).toBe(DEFAULT_COMPOSER_INPUT_HISTORY_LIMIT);
     expect(result.uiFontSize).toBe(DEFAULT_UI_FONT_SIZE);
     expect(result.codeFontSize).toBe(DEFAULT_CODE_FONT_SIZE);
     expect(result.syntaxTheme).toBe("one");
