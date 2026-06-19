@@ -11,6 +11,7 @@ import {
   useEffect,
   useRef,
   useCallback,
+  type MutableRefObject,
   useMemo,
   memo,
   type ReactElement,
@@ -89,6 +90,14 @@ import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import type { KeyboardActionDefinition } from "@/keyboard/keyboard-action-dispatcher";
 import type { MessageInputKeyboardActionKind } from "@/keyboard/actions";
 import { submitAgentInput } from "@/composer/submit";
+import {
+  canNavigateComposerInputHistory,
+  createComposerInputHistoryState,
+  navigateComposerInputHistory,
+  recordComposerInputHistory,
+  resetComposerInputHistoryNavigation,
+  type ComposerInputHistoryState,
+} from "@/composer/input-history";
 import { useAppSettings } from "@/hooks/use-settings";
 import { isWeb, isNative } from "@/constants/platform";
 import type { GitHubSearchItem } from "@getpaseo/protocol/messages";
@@ -118,6 +127,15 @@ type AttachmentListUpdater =
 
 function noop() {}
 const noopCallback = () => {};
+
+function applyUserInput(
+  setUserInput: (text: string) => void,
+  historyRef: MutableRefObject<ComposerInputHistoryState>,
+  text: string,
+): void {
+  historyRef.current = resetComposerInputHistoryNavigation(historyRef.current);
+  setUserInput(text);
+}
 
 function resolveComposerButtonIconSize(): number {
   return isWeb ? ICON_SIZE.md : ICON_SIZE.lg;
@@ -1053,6 +1071,7 @@ export function Composer({
     setAttachments: setSelectedAttachments,
   });
   const [cursorIndex, setCursorIndex] = useState(0);
+  const inputHistoryRef = useRef<ComposerInputHistoryState>(createComposerInputHistoryState());
   const [isProcessing, setIsProcessing] = useState(false);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [isCancellingAgent, setIsCancellingAgent] = useState(false);
@@ -1078,7 +1097,7 @@ export function Composer({
         messageInputRef.current?.blur();
       }
       clearDraft("sent");
-      setUserInput("");
+      applyUserInput(setUserInput, inputHistoryRef, "");
       setSelectedAttachments([]);
       resetSuppression();
       setSendError(null);
@@ -1253,7 +1272,8 @@ export function Composer({
       });
       if (!result.queued) return;
 
-      setUserInput("");
+      inputHistoryRef.current = recordComposerInputHistory(inputHistoryRef.current, queuedMessage);
+      applyUserInput(setUserInput, inputHistoryRef, "");
       setSelectedAttachments([]);
       resetSuppression();
       clearSentAttachments(queuedAttachments);
@@ -1290,6 +1310,7 @@ export function Composer({
         },
         submitMessage: async ({ message: submitText, attachments: submitAttachments }) => {
           await submitMessage(submitText, submitAttachments);
+          inputHistoryRef.current = recordComposerInputHistory(inputHistoryRef.current, submitText);
         },
         clearDraft,
         setUserInput,
@@ -1512,7 +1533,7 @@ export function Composer({
         queue: queueWriter,
       });
       if (!result) return;
-      setUserInput(result.text);
+      applyUserInput(setUserInput, inputHistoryRef, result.text);
       setSelectedAttachments(result.attachments);
     },
     [agentId, queueWriter, setSelectedAttachments, setUserInput],
@@ -1556,9 +1577,36 @@ export function Composer({
 
   // Handle keyboard navigation for command autocomplete.
   const handleCommandKeyPress = useCallback(
-    (event: { key: string; preventDefault: () => void }) =>
-      autocompleteOnKeyPressRef.current(event),
-    [],
+    (event: { key: string; preventDefault: () => void }) => {
+      if (autocompleteOnKeyPressRef.current(event)) {
+        return true;
+      }
+
+      const direction = canNavigateComposerInputHistory({
+        key: event.key,
+        text: userInput,
+        cursorIndex,
+      });
+      if (!direction) {
+        return false;
+      }
+
+      const result = navigateComposerInputHistory({
+        state: inputHistoryRef.current,
+        direction,
+        currentText: userInput,
+      });
+      if (result.text === null) {
+        return false;
+      }
+
+      event.preventDefault();
+      inputHistoryRef.current = result.state;
+      setUserInput(result.text);
+      setCursorIndex(result.text.length);
+      return true;
+    },
+    [cursorIndex, setUserInput, userInput],
   );
 
   const cancelButtonStyle = useMemo(

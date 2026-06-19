@@ -1,0 +1,105 @@
+export type ComposerHistoryDirection = "previous" | "next";
+
+export interface ComposerInputHistoryState {
+  entries: string[];
+  cursor: number | null;
+  draftBeforeNavigation: string;
+}
+
+export interface ComposerInputHistoryNavigationResult {
+  state: ComposerInputHistoryState;
+  text: string | null;
+}
+
+const MAX_COMPOSER_INPUT_HISTORY = 50;
+
+export function createComposerInputHistoryState(): ComposerInputHistoryState {
+  return { entries: [], cursor: null, draftBeforeNavigation: "" };
+}
+
+export function recordComposerInputHistory(
+  state: ComposerInputHistoryState,
+  text: string,
+): ComposerInputHistoryState {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return state;
+  }
+
+  const entries = state.entries.filter((entry) => entry !== trimmed);
+  entries.push(trimmed);
+  const boundedEntries = entries.slice(-MAX_COMPOSER_INPUT_HISTORY);
+  return { entries: boundedEntries, cursor: null, draftBeforeNavigation: "" };
+}
+
+export function resetComposerInputHistoryNavigation(
+  state: ComposerInputHistoryState,
+): ComposerInputHistoryState {
+  if (state.cursor === null) {
+    return state;
+  }
+  return { ...state, cursor: null, draftBeforeNavigation: "" };
+}
+
+export function navigateComposerInputHistory(input: {
+  state: ComposerInputHistoryState;
+  direction: ComposerHistoryDirection;
+  currentText: string;
+}): ComposerInputHistoryNavigationResult {
+  const { state, direction, currentText } = input;
+  if (state.entries.length === 0) {
+    return { state, text: null };
+  }
+
+  if (direction === "previous") {
+    const nextCursor =
+      state.cursor === null ? state.entries.length - 1 : Math.max(0, state.cursor - 1);
+    return {
+      state: {
+        entries: state.entries,
+        cursor: nextCursor,
+        draftBeforeNavigation: state.cursor === null ? currentText : state.draftBeforeNavigation,
+      },
+      text: state.entries[nextCursor],
+    };
+  }
+
+  if (state.cursor === null) {
+    return { state, text: null };
+  }
+
+  const nextCursor = state.cursor + 1;
+  if (nextCursor >= state.entries.length) {
+    return {
+      state: { entries: state.entries, cursor: null, draftBeforeNavigation: "" },
+      text: state.draftBeforeNavigation,
+    };
+  }
+
+  return {
+    state: { ...state, cursor: nextCursor },
+    text: state.entries[nextCursor],
+  };
+}
+
+export function canNavigateComposerInputHistory(input: {
+  key: string;
+  text: string;
+  cursorIndex: number;
+}): ComposerHistoryDirection | null {
+  if (input.key === "ArrowUp") {
+    return isCursorOnFirstLine(input.text, input.cursorIndex) ? "previous" : null;
+  }
+  if (input.key === "ArrowDown") {
+    return isCursorOnLastLine(input.text, input.cursorIndex) ? "next" : null;
+  }
+  return null;
+}
+
+function isCursorOnFirstLine(text: string, cursorIndex: number): boolean {
+  return !text.slice(0, cursorIndex).includes("\n");
+}
+
+function isCursorOnLastLine(text: string, cursorIndex: number): boolean {
+  return !text.slice(cursorIndex).includes("\n");
+}
