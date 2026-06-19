@@ -2766,6 +2766,7 @@ const ExpandableBadge = memo(function ExpandableBadge({
   const [isHovered, setIsHovered] = useState(false);
   const [isOpenFileHovered, setIsOpenFileHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
+  const isCompact = useIsCompactFormFactor();
   const isInteractive = Boolean(onToggle);
   const hasDetailContent = Boolean(renderDetails);
   const detailContent = hasDetailContent && isExpanded ? renderDetails?.() : null;
@@ -2940,6 +2941,7 @@ const ExpandableBadge = memo(function ExpandableBadge({
   );
 
   const isActive = isHovered || isExpanded;
+  const showHoverlessControls = isCompact || isNative;
 
   const labelStyle = useMemo(
     () => [
@@ -2989,7 +2991,7 @@ const ExpandableBadge = memo(function ExpandableBadge({
   const ThemedIcon = useMemo(() => (icon ? withUnistyles(icon) : null), [icon]);
   const iconNode = renderExpandableBadgeIcon({ isError, isActive, ThemedIcon });
   const iconSlotNode = renderExpandableBadgeIconSlot({
-    showChevron: isInteractive && isHovered,
+    showChevron: isInteractive && (isHovered || showHoverlessControls),
     chevronStyle,
     iconNode,
   });
@@ -3037,7 +3039,7 @@ const ExpandableBadge = memo(function ExpandableBadge({
             onLabelRowLayout={handleLabelRowLayout}
             onLabelLayout={handleLabelLayout}
             onSecondaryLayout={handleSecondaryLayout}
-            showOpenFileButton={Boolean(onOpenFile && isHovered)}
+            showOpenFileButton={Boolean(onOpenFile && (isHovered || showHoverlessControls))}
             isOpenFileHovered={isOpenFileHovered}
             onOpenFilePress={handleOpenFilePress}
             onOpenFileHoverIn={handleOpenFileHoverIn}

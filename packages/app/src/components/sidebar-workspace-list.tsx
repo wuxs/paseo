@@ -791,7 +791,7 @@ function ProjectHeaderRow({
           workspace={workspace}
           projectKey={project.projectKey}
           chevron={chevron}
-          showChevron={isHovered && chevron !== null}
+          showChevron={(isHovered || isMobileBreakpoint || platformIsNative) && chevron !== null}
           isArchiving={isArchiving}
         />
 

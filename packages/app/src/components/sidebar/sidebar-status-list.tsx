@@ -24,6 +24,7 @@ import {
 import { useSidebarWorkspaceEntry } from "@/hooks/use-sidebar-workspaces-list";
 import { SidebarWorkspaceRow } from "@/components/sidebar/sidebar-workspace-row";
 import { useSidebarCollapsedSectionsStore } from "@/stores/sidebar-collapsed-sections-store";
+import { useIsCompactFormFactor } from "@/constants/layout";
 
 // Themed icon wrappers
 const foregroundMutedColorMapping = (theme: Theme) => ({
@@ -165,6 +166,7 @@ function StatusGroupList({
 
 function StatusGroupHeader({ group, collapsed }: { group: StatusGroup; collapsed: boolean }) {
   const [isHovered, setIsHovered] = useState(false);
+  const isCompact = useIsCompactFormFactor();
   const toggleStatusGroupCollapsed = useSidebarCollapsedSectionsStore(
     (state) => state.toggleStatusGroupCollapsed,
   );
@@ -198,7 +200,7 @@ function StatusGroupHeader({ group, collapsed }: { group: StatusGroup; collapsed
             <StatusGroupLeadingVisual
               bucket={group.bucket}
               collapsed={collapsed}
-              showChevron={isHovered}
+              showChevron={isHovered || isCompact || platformIsNative}
             />
           </View>
           <View style={styles.statusGroupTitleGroup}>
