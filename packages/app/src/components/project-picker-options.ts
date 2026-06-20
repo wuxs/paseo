@@ -50,6 +50,7 @@ export type ProjectPickerListOption =
   | ProjectPickerOption
   | ProjectPickerBrowseRootOption
   | ProjectPickerBrowseOption;
+export type ProjectPickerSelectionAction = "browse" | "complete" | "submit";
 
 export const PROJECT_PICKER_HOME_CWD = "~";
 
@@ -80,6 +81,35 @@ export function buildProjectPickerOptions(
   }
 
   return [{ kind: "path", path: trimmedQuery }, ...suggestions];
+}
+
+export function getProjectPickerSelectionAction(
+  option: ProjectPickerListOption,
+  query: string,
+): ProjectPickerSelectionAction {
+  switch (option.kind) {
+    case "browse-root":
+    case "browse-parent":
+    case "browse-directory":
+      return "browse";
+    case "suggestion":
+      return option.path.trim() === query.trim() ? "submit" : "complete";
+    case "browse-current":
+    case "path":
+      return "submit";
+  }
+}
+
+export function getProjectPickerCompletionPath(
+  options: ProjectPickerListOption[],
+  activeIndex: number,
+): string | null {
+  const activeOption = options[activeIndex];
+  if (activeOption?.kind === "suggestion") {
+    return activeOption.path;
+  }
+
+  return options.find((option) => option.kind === "suggestion")?.path ?? null;
 }
 
 export function buildProjectPickerBrowseOptions(

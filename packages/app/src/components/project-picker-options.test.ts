@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildProjectPickerBrowseOptions,
   buildProjectPickerOptions,
+  getProjectPickerCompletionPath,
   getProjectPickerBrowseParentPath,
+  getProjectPickerSelectionAction,
   isOpenableProjectPath,
   joinProjectPickerBrowsePath,
 } from "./project-picker-options";
@@ -82,6 +84,80 @@ describe("buildProjectPickerOptions", () => {
     });
 
     expect(options).toEqual([{ kind: "suggestion", path: "/repo/app" }]);
+  });
+
+  it("matches directory names inside recommended paths for prediction", () => {
+    const options = buildProjectPickerOptions({
+      recommendedPaths: ["/Users/mo/src/paseo", "/Users/mo/src/website"],
+      serverPaths: ["/Users/mo/Downloads/paseo-fixture"],
+      query: "pase",
+    });
+
+    expect(options).toEqual([
+      { kind: "suggestion", path: "/Users/mo/src/paseo" },
+      { kind: "suggestion", path: "/Users/mo/Downloads/paseo-fixture" },
+    ]);
+  });
+});
+
+describe("project picker selection actions", () => {
+  it("completes a suggestion when it differs from the current query", () => {
+    expect(
+      getProjectPickerSelectionAction({ kind: "suggestion", path: "/repo/paseo" }, "pase"),
+    ).toBe("complete");
+  });
+
+  it("submits a suggestion when it already matches the current query", () => {
+    expect(
+      getProjectPickerSelectionAction({ kind: "suggestion", path: "/repo/paseo" }, "/repo/paseo"),
+    ).toBe("submit");
+  });
+
+  it("submits explicit paths and browses directory navigation rows", () => {
+    expect(getProjectPickerSelectionAction({ kind: "path", path: "/repo/paseo" }, "/repo")).toBe(
+      "submit",
+    );
+    expect(getProjectPickerSelectionAction({ kind: "browse-directory", path: "~/src" }, "")).toBe(
+      "browse",
+    );
+  });
+
+  it("uses the active suggestion as the tab completion target", () => {
+    expect(
+      getProjectPickerCompletionPath(
+        [
+          { kind: "browse-root", path: "~" },
+          { kind: "suggestion", path: "/repo/api" },
+          { kind: "suggestion", path: "/repo/app" },
+        ],
+        2,
+      ),
+    ).toBe("/repo/app");
+  });
+
+  it("falls back to the first suggestion for tab completion", () => {
+    expect(
+      getProjectPickerCompletionPath(
+        [
+          { kind: "browse-root", path: "~" },
+          { kind: "path", path: "/repo" },
+          { kind: "suggestion", path: "/repo/api" },
+        ],
+        1,
+      ),
+    ).toBe("/repo/api");
+  });
+
+  it("does not provide tab completion without a suggestion", () => {
+    expect(
+      getProjectPickerCompletionPath(
+        [
+          { kind: "browse-root", path: "~" },
+          { kind: "path", path: "/repo" },
+        ],
+        0,
+      ),
+    ).toBeNull();
   });
 });
 

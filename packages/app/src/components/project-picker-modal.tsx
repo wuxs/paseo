@@ -24,6 +24,8 @@ import {
   buildProjectPickerBrowseOptions,
   buildProjectPickerOptions,
   PROJECT_PICKER_HOME_CWD,
+  getProjectPickerCompletionPath,
+  getProjectPickerSelectionAction,
   isOpenableProjectPath,
   type ProjectPickerListOption,
 } from "./project-picker-options";
@@ -244,23 +246,39 @@ export function ProjectPickerModal() {
     [resetSubmit],
   );
 
+  const handleCompletePath = useCallback(
+    (path: string) => {
+      setQuery(path);
+      setBrowseCwd(null);
+      setActiveIndex(0);
+      resetSubmit();
+      inputRef.current?.focus();
+    },
+    [resetSubmit],
+  );
+
   const handleSelectOption = useCallback(
     (option: ProjectPickerListOption) => {
-      switch (option.kind) {
-        case "browse-root":
-        case "browse-parent":
-        case "browse-directory":
-          handleBrowse(option.path);
-          return;
-        case "browse-current":
-        case "path":
-        case "suggestion":
-          handleSelectPath(option.path);
-          return;
+      const action = getProjectPickerSelectionAction(option, query);
+      if (action === "browse") {
+        handleBrowse(option.path);
+        return;
       }
+      if (action === "complete") {
+        handleCompletePath(option.path);
+        return;
+      }
+      handleSelectPath(option.path);
     },
-    [handleBrowse, handleSelectPath],
+    [handleBrowse, handleCompletePath, handleSelectPath, query],
   );
+
+  const handleCompleteActiveSuggestion = useCallback(() => {
+    const completionPath = getProjectPickerCompletionPath(options, activeIndex);
+    if (!completionPath) return false;
+    handleCompletePath(completionPath);
+    return true;
+  }, [activeIndex, handleCompletePath, options]);
 
   const handleSubmitCustom = useCallback(() => {
     const trimmed = query.trim();
@@ -306,7 +324,14 @@ export function ProjectPickerModal() {
 
     function handler(event: KeyboardEvent) {
       const key = event.key;
-      if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Enter" && key !== "Escape") return;
+      if (
+        key !== "ArrowDown" &&
+        key !== "ArrowUp" &&
+        key !== "Enter" &&
+        key !== "Escape" &&
+        key !== "Tab"
+      )
+        return;
 
       if (key === "Escape") {
         event.preventDefault();
@@ -321,6 +346,12 @@ export function ProjectPickerModal() {
         } else if (query.trim()) {
           handleSubmitCustom();
         }
+        return;
+      }
+
+      if (key === "Tab") {
+        if (!handleCompleteActiveSuggestion()) return;
+        event.preventDefault();
         return;
       }
 
@@ -339,7 +370,16 @@ export function ProjectPickerModal() {
 
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [activeIndex, handleClose, handleSelectOption, handleSubmitCustom, open, options, query]);
+  }, [
+    activeIndex,
+    handleClose,
+    handleCompleteActiveSuggestion,
+    handleSelectOption,
+    handleSubmitCustom,
+    open,
+    options,
+    query,
+  ]);
 
   const panelStyle = useMemo(
     () => [
