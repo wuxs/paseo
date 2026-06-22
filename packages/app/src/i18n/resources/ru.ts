@@ -171,6 +171,34 @@ export const ru: TranslationResources = {
   agentStream: {
     empty: "Начните общаться с этим агентом...",
     scrollToBottom: "Прокрутить вниз",
+    outline: {
+      title: "План сеанса",
+      toggle: "План",
+      count: "{{count}} элементов",
+      jumpTo: "Перейти к {{title}}",
+      kinds: {
+        user_prompt: "Запрос",
+        plan: "План",
+        todo: "Список задач",
+        tool: "Инструмент",
+        activity: "Действие",
+        compaction: "Сжатие",
+      },
+      subtitles: {
+        userPrompt: "Запрос",
+        plan: "План",
+        todo: "{{count}} задач",
+        toolFailed: "Инструмент завершился ошибкой",
+        activityError: "Ошибка",
+        compaction: "Контекст сжат",
+      },
+      fallbacks: {
+        userPrompt: "Запрос пользователя",
+        todo: "Список задач",
+        error: "Ошибка",
+        compaction: "Контекст сжат",
+      },
+    },
     permission: {
       plan: "План",
       required: "Требуется разрешение",

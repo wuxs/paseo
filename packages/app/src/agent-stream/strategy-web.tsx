@@ -1,5 +1,4 @@
 import React, {
-  Fragment,
   type CSSProperties,
   useCallback,
   useEffect,
@@ -65,6 +64,16 @@ function scrollElementToBottom(
     top: scrollContainer.scrollHeight,
     behavior,
   });
+}
+
+function findMountedStreamItemElement(content: HTMLElement, itemId: string): HTMLElement | null {
+  const elements = content.querySelectorAll<HTMLElement>("[data-stream-item-id]");
+  for (const element of elements) {
+    if (element.getAttribute("data-stream-item-id") === itemId) {
+      return element;
+    }
+  }
+  return null;
 }
 
 function syncNearBottom(
@@ -257,6 +266,29 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
     scrollMessagesToBottom("auto");
     scheduleStickToBottom();
   }, [cancelPendingStickToBottom, scheduleStickToBottom, scrollMessagesToBottom]);
+
+  const scrollToItem = useCallback(
+    (itemId: string) => {
+      const content = contentRef.current;
+      if (!content) {
+        return;
+      }
+
+      setFollowOutput(false);
+      cancelPendingStickToBottom();
+      const mountedElement = findMountedStreamItemElement(content, itemId);
+      if (mountedElement) {
+        mountedElement.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+
+      const virtualizedIndex = segments.historyVirtualized.findIndex((item) => item.id === itemId);
+      if (virtualizedIndex >= 0) {
+        rowVirtualizer.scrollToIndex(virtualizedIndex, { align: "center" });
+      }
+    },
+    [cancelPendingStickToBottom, rowVirtualizer, segments.historyVirtualized],
+  );
 
   const updateScrollMetrics = useCallback(() => {
     const scrollContainer = scrollContainerRef.current;
@@ -462,6 +494,7 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
         cancelPendingStickToBottom();
         forceStickToBottom();
       },
+      scrollToItem,
       prepareForViewportChange: () => {
         if (!followOutputRef.current) {
           return;
@@ -476,7 +509,13 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
       }
       cancelPendingStickToBottom();
     };
-  }, [cancelPendingStickToBottom, forceStickToBottom, scheduleStickToBottom, viewportRef]);
+  }, [
+    cancelPendingStickToBottom,
+    forceStickToBottom,
+    scheduleStickToBottom,
+    scrollToItem,
+    viewportRef,
+  ]);
 
   const contentContainerStyle = useMemo((): CSSProperties => {
     return {
@@ -520,14 +559,16 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
   );
   const mountedHistoryRows = useMemo(() => {
     return segments.historyMounted.map((item, index) => (
-      <Fragment key={item.id}>
+      <div key={item.id} data-stream-item-id={item.id}>
         {renderHistoryMountedRow(item, index, segments.historyMounted)}
-      </Fragment>
+      </div>
     ));
   }, [renderHistoryMountedRow, segments.historyMounted]);
   const liveHeadRows = useMemo(() => {
     return segments.liveHead.map((item, index) => (
-      <Fragment key={item.id}>{renderLiveHeadRow(item, index, segments.liveHead)}</Fragment>
+      <div key={item.id} data-stream-item-id={item.id}>
+        {renderLiveHeadRow(item, index, segments.liveHead)}
+      </div>
     ));
   }, [renderLiveHeadRow, segments.liveHead]);
   const liveAuxiliary = useMemo(() => {
@@ -570,6 +611,7 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
                   <div
                     key={virtualRow.key}
                     data-index={virtualRow.index}
+                    data-stream-item-id={item.id}
                     ref={measureVirtualizedRowElement}
                     style={renderVirtualRowStyle(virtualRow.start)}
                   >

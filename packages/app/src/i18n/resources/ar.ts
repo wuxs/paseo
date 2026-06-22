@@ -171,6 +171,34 @@ export const ar: TranslationResources = {
   agentStream: {
     empty: "ابدأ الدردشة مع هذا الوكيل...",
     scrollToBottom: "قم بالتمرير إلى الأسفل",
+    outline: {
+      title: "مخطط الجلسة",
+      toggle: "المخطط",
+      count: "{{count}} عناصر",
+      jumpTo: "انتقل إلى {{title}}",
+      kinds: {
+        user_prompt: "مطالبة",
+        plan: "خطة",
+        todo: "قائمة المهام",
+        tool: "أداة",
+        activity: "نشاط",
+        compaction: "ضغط",
+      },
+      subtitles: {
+        userPrompt: "مطالبة",
+        plan: "خطة",
+        todo: "{{count}} مهام",
+        toolFailed: "أداة فاشلة",
+        activityError: "خطأ",
+        compaction: "تم ضغط السياق",
+      },
+      fallbacks: {
+        userPrompt: "مطالبة المستخدم",
+        todo: "قائمة المهام",
+        error: "خطأ",
+        compaction: "تم ضغط السياق",
+      },
+    },
     permission: {
       plan: "يخطط",
       required: "الإذن مطلوب",

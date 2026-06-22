@@ -149,6 +149,38 @@ function NativeStreamViewport(props: StreamRenderInput & { strategy: StreamStrat
     scrollToBottom,
   });
 
+  const scrollToItem = useCallback(
+    (itemId: string) => {
+      const historyIndex = historyRows.findIndex((item) => item.id === itemId);
+      if (historyIndex >= 0) {
+        programmaticScrollEventBudgetRef.current = 3;
+        flatListRef.current?.scrollToIndex({
+          index: historyIndex,
+          animated: true,
+          viewPosition: 0.5,
+        });
+        return;
+      }
+
+      if (segments.liveHead.some((item) => item.id === itemId)) {
+        bottomAnchorController.requestLocalAnchor({
+          agentId,
+          reason: "jump-to-bottom",
+        });
+      }
+    },
+    [agentId, bottomAnchorController, historyRows, segments.liveHead],
+  );
+
+  const handleScrollToIndexFailed = useStableEvent(
+    (info: { index: number; averageItemLength: number }) => {
+      flatListRef.current?.scrollToOffset({
+        offset: Math.max(0, info.index * info.averageItemLength),
+        animated: true,
+      });
+    },
+  );
+
   useEffect(() => {
     streamViewportMetricsRef.current = {
       containerKey: "native-virtualized",
@@ -205,6 +237,7 @@ function NativeStreamViewport(props: StreamRenderInput & { strategy: StreamStrat
           reason,
         });
       },
+      scrollToItem,
       prepareForViewportChange: () => {
         bottomAnchorController.prepareForStickyViewportChange();
         markNativeViewportSettling();
@@ -216,7 +249,7 @@ function NativeStreamViewport(props: StreamRenderInput & { strategy: StreamStrat
         viewportRef.current = null;
       }
     };
-  }, [agentId, bottomAnchorController, markNativeViewportSettling, viewportRef]);
+  }, [agentId, bottomAnchorController, markNativeViewportSettling, scrollToItem, viewportRef]);
 
   const handleScroll = useStableEvent((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -360,6 +393,7 @@ function NativeStreamViewport(props: StreamRenderInput & { strategy: StreamStrat
       onScroll={handleScroll}
       scrollEventThrottle={16}
       onContentSizeChange={handleContentSizeChange}
+      onScrollToIndexFailed={handleScrollToIndexFailed}
       maintainVisibleContentPosition={DEFAULT_MAINTAIN_VISIBLE_CONTENT_POSITION}
       initialNumToRender={40}
       maxToRenderPerBatch={40}

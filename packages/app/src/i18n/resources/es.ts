@@ -171,6 +171,34 @@ export const es: TranslationResources = {
   agentStream: {
     empty: "Comience a chatear con este agente...",
     scrollToBottom: "Desplazarse hacia abajo",
+    outline: {
+      title: "Esquema de sesión",
+      toggle: "Esquema",
+      count: "{{count}} elementos",
+      jumpTo: "Ir a {{title}}",
+      kinds: {
+        user_prompt: "Prompt",
+        plan: "Plan",
+        todo: "Lista de tareas",
+        tool: "Herramienta",
+        activity: "Actividad",
+        compaction: "Compactación",
+      },
+      subtitles: {
+        userPrompt: "Prompt",
+        plan: "Plan",
+        todo: "{{count}} tareas",
+        toolFailed: "Herramienta fallida",
+        activityError: "Error",
+        compaction: "Contexto compactado",
+      },
+      fallbacks: {
+        userPrompt: "Prompt del usuario",
+        todo: "Lista de tareas",
+        error: "Error",
+        compaction: "Contexto compactado",
+      },
+    },
     permission: {
       plan: "Plan",
       required: "Permiso requerido",

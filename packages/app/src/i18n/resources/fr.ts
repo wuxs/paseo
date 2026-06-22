@@ -172,6 +172,34 @@ export const fr: TranslationResources = {
   agentStream: {
     empty: "Commencez à discuter avec cet agent...",
     scrollToBottom: "Faire défiler vers le bas",
+    outline: {
+      title: "Plan de session",
+      toggle: "Plan",
+      count: "{{count}} éléments",
+      jumpTo: "Aller à {{title}}",
+      kinds: {
+        user_prompt: "Invite",
+        plan: "Plan",
+        todo: "Liste de tâches",
+        tool: "Outil",
+        activity: "Activité",
+        compaction: "Compactage",
+      },
+      subtitles: {
+        userPrompt: "Invite",
+        plan: "Plan",
+        todo: "{{count}} tâches",
+        toolFailed: "Outil échoué",
+        activityError: "Erreur",
+        compaction: "Contexte compacté",
+      },
+      fallbacks: {
+        userPrompt: "Invite utilisateur",
+        todo: "Liste de tâches",
+        error: "Erreur",
+        compaction: "Contexte compacté",
+      },
+    },
     permission: {
       plan: "Plan",
       required: "Autorisation requise",

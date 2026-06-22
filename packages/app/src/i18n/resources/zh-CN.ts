@@ -171,6 +171,34 @@ export const zhCN: TranslationResources = {
   agentStream: {
     empty: "开始和这个 Agent 对话...",
     scrollToBottom: "滚动到底部",
+    outline: {
+      title: "会话大纲",
+      toggle: "大纲",
+      count: "{{count}} 项",
+      jumpTo: "跳转到 {{title}}",
+      kinds: {
+        user_prompt: "提示",
+        plan: "计划",
+        todo: "待办列表",
+        tool: "工具",
+        activity: "活动",
+        compaction: "压缩",
+      },
+      subtitles: {
+        userPrompt: "提示",
+        plan: "计划",
+        todo: "{{count}} 个待办",
+        toolFailed: "工具失败",
+        activityError: "错误",
+        compaction: "上下文已压缩",
+      },
+      fallbacks: {
+        userPrompt: "用户提示",
+        todo: "待办列表",
+        error: "错误",
+        compaction: "上下文已压缩",
+      },
+    },
     permission: {
       plan: "Plan",
       required: "需要权限",

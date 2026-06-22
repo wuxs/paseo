@@ -169,6 +169,34 @@ export const en = {
   agentStream: {
     empty: "Start chatting with this agent...",
     scrollToBottom: "Scroll to bottom",
+    outline: {
+      title: "Session outline",
+      toggle: "Outline",
+      count: "{{count}} items",
+      jumpTo: "Jump to {{title}}",
+      kinds: {
+        user_prompt: "Prompt",
+        plan: "Plan",
+        todo: "Todo list",
+        tool: "Tool",
+        activity: "Activity",
+        compaction: "Compaction",
+      },
+      subtitles: {
+        userPrompt: "Prompt",
+        plan: "Plan",
+        todo: "{{count}} todos",
+        toolFailed: "Failed tool",
+        activityError: "Error",
+        compaction: "Context compacted",
+      },
+      fallbacks: {
+        userPrompt: "User prompt",
+        todo: "Todo list",
+        error: "Error",
+        compaction: "Compacted context",
+      },
+    },
     permission: {
       plan: "Plan",
       required: "Permission Required",

@@ -187,6 +187,9 @@ describe("translation resources", () => {
     expect(en.agentControls.mode.title).toBe("Mode");
     expect(en.agentStream.permission.required).toBe("Permission Required");
     expect(en.agentStream.permission.proposedPlan).toBe("Proposed plan");
+    expect(en.agentStream.outline.title).toBe("Session outline");
+    expect(en.agentStream.outline.subtitles.toolFailed).toBe("Failed tool");
+    expect(en.agentStream.outline.fallbacks.userPrompt).toBe("User prompt");
     expect(en.agentPanel.unavailable.selectedHost).toBe("Selected host");
     expect(en.agentPanel.states.notFound).toBe("Agent not found");
     expect(en.panels.draft.newAgent).toBe("New Agent");
