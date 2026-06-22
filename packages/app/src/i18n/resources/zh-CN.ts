@@ -204,6 +204,18 @@ export const zhCN: TranslationResources = {
       callout: "此 Agent 已归档",
       unarchive: "取消归档",
     },
+    archivedSessions: {
+      title: "已归档会话",
+      pill: "已归档会话（{{count}}）",
+      accessibilityLabel: "已归档会话（{{count}}）",
+      untitled: "未命名会话",
+      restoring: "正在恢复...",
+      connectHost: "连接到 Host 后查看已归档会话",
+      loading: "正在加载已归档会话...",
+      refreshing: "正在刷新...",
+      restoreFailed: "无法恢复所选会话。",
+      empty: "此 workspace 中没有已归档会话。",
+    },
   },
   sessions: {
     title: "历史",

@@ -204,6 +204,18 @@ export const ar: TranslationResources = {
       callout: "تمت أرشفة هذا الوكيل",
       unarchive: "إلغاء الأرشفة",
     },
+    archivedSessions: {
+      title: "الجلسات المؤرشفة",
+      pill: "الجلسات المؤرشفة ({{count}})",
+      accessibilityLabel: "الجلسات المؤرشفة ({{count}})",
+      untitled: "جلسة بلا عنوان",
+      restoring: "جارٍ الاستعادة...",
+      connectHost: "اتصل بمضيف لعرض الجلسات المؤرشفة",
+      loading: "جارٍ تحميل الجلسات المؤرشفة...",
+      refreshing: "جارٍ التحديث...",
+      restoreFailed: "تعذرت استعادة الجلسة المحددة.",
+      empty: "لا توجد جلسات مؤرشفة في هذا workspace.",
+    },
   },
   sessions: {
     title: "السجل",

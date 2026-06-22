@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Archive as ArchiveIcon } from "lucide-react-native";
 import type { Theme } from "@/styles/theme";
@@ -18,6 +19,7 @@ export function ComposerArchivedSessionsPill({
   onPress,
   disabled = false,
 }: ComposerArchivedSessionsPillProps) {
+  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
   const handleHoverIn = useCallback(() => setIsHovered(true), []);
   const handleHoverOut = useCallback(() => setIsHovered(false), []);
@@ -27,7 +29,7 @@ export function ComposerArchivedSessionsPill({
       <Pressable
         testID="composer-archived-sessions-pill"
         accessibilityRole="button"
-        accessibilityLabel={`Archived sessions (${count})`}
+        accessibilityLabel={t("agentPanel.archivedSessions.accessibilityLabel", { count })}
         onPress={onPress}
         disabled={disabled}
         onHoverIn={handleHoverIn}
@@ -36,7 +38,7 @@ export function ComposerArchivedSessionsPill({
       >
         <ThemedArchiveIcon size={14} uniProps={iconColorMapping} />
         <Text style={styles.label} numberOfLines={1}>
-          {`Archived Sessions(${count})`}
+          {t("agentPanel.archivedSessions.pill", { count })}
         </Text>
       </Pressable>
     </View>

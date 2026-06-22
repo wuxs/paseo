@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, type PressableStateCallbackType, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Inbox } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -10,8 +11,8 @@ import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-
 import { agentHistoryQueryKey } from "@/hooks/agent-history-query-key";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { useAgentHistory } from "@/hooks/use-agent-history";
-import { normalizeWorkspacePath } from "@/utils/workspace-identity";
 import { formatTimeAgo } from "@/utils/time";
+import { selectArchivedAgentsForCwd } from "./archived-sessions";
 
 const ARCHIVED_SHEET_SNAP_POINTS = ["70%", "92%"];
 const DISABLED_ACCESSIBILITY_STATE = { disabled: true };
@@ -24,26 +25,12 @@ interface ArchivedSessionsSheetProps {
   onUnarchivedAgent?: (agentId: string) => void;
 }
 
-export function selectArchivedAgentsForCwd(
-  agents: ReadonlyArray<AggregatedAgent>,
-  cwd: string | null | undefined,
-): AggregatedAgent[] {
-  const normalizedCwd = normalizeWorkspacePath(cwd);
-  if (!normalizedCwd) {
-    return [];
-  }
-  return agents
-    .filter((agent) => agent.archivedAt != null)
-    .filter((agent) => normalizeWorkspacePath(agent.cwd) === normalizedCwd)
-    .sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
-}
-
-function getRowTitle(agent: AggregatedAgent): string {
+function getRowTitle(agent: AggregatedAgent, fallbackTitle: string): string {
   const title = agent.title?.trim();
   if (title) {
     return title;
   }
-  return "Untitled session";
+  return fallbackTitle;
 }
 
 interface ArchivedSessionRowProps {
@@ -55,8 +42,9 @@ interface ArchivedSessionRowProps {
 
 function ArchivedSessionRow({ agent, disabled, pending, onPress }: ArchivedSessionRowProps) {
   const { theme } = useUnistyles();
+  const { t } = useTranslation();
   const ProviderIcon = getProviderIcon(agent.provider);
-  const title = getRowTitle(agent);
+  const title = getRowTitle(agent, t("agentPanel.archivedSessions.untitled"));
   const lastActivity = formatTimeAgo(agent.lastActivityAt);
   const accessibilityState = useMemo(
     () => (disabled ? DISABLED_ACCESSIBILITY_STATE : undefined),
@@ -91,7 +79,9 @@ function ArchivedSessionRow({ agent, disabled, pending, onPress }: ArchivedSessi
           <Text style={styles.rowTitle} numberOfLines={1}>
             {title}
           </Text>
-          <Text style={styles.rowMeta}>{pending ? "Restoring..." : lastActivity}</Text>
+          <Text style={styles.rowMeta}>
+            {pending ? t("agentPanel.archivedSessions.restoring") : lastActivity}
+          </Text>
         </View>
         {agent.cwd ? (
           <Text style={styles.rowCwd} numberOfLines={1}>
@@ -111,6 +101,7 @@ export function ArchivedSessionsSheet({
   onUnarchivedAgent,
 }: ArchivedSessionsSheetProps) {
   const { theme } = useUnistyles();
+  const { t } = useTranslation();
   const client = useHostRuntimeClient(serverId);
   const isConnected = useHostRuntimeIsConnected(serverId);
   const queryClient = useQueryClient();
@@ -163,7 +154,10 @@ export function ArchivedSessionsSheet({
     [client, isConnected, onClose, onUnarchivedAgent, pendingAgentId, queryClient, serverId],
   );
 
-  const header = useMemo<SheetHeader>(() => ({ title: "Archived sessions" }), []);
+  const header = useMemo<SheetHeader>(
+    () => ({ title: t("agentPanel.archivedSessions.title") }),
+    [t],
+  );
 
   const isEmpty = !isInitialLoad && archivedAgents.length === 0;
   const isClientReady = Boolean(client && isConnected);
@@ -180,17 +174,19 @@ export function ArchivedSessionsSheet({
       snapPoints={ARCHIVED_SHEET_SNAP_POINTS}
     >
       {!isClientReady ? (
-        <Text style={styles.statusText}>Connect to a host to view archived sessions</Text>
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.connectHost")}</Text>
       ) : null}
       {showLoadingRow ? (
         <View style={styles.statusRow}>
           <LoadingSpinner color={theme.colors.foregroundMuted} />
-          <Text style={styles.statusText}>Loading archived sessions...</Text>
+          <Text style={styles.statusText}>{t("agentPanel.archivedSessions.loading")}</Text>
         </View>
       ) : null}
-      {showRevalidatingHint ? <Text style={styles.statusText}>Refreshing...</Text> : null}
+      {showRevalidatingHint ? (
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.refreshing")}</Text>
+      ) : null}
       {errorAgentId ? (
-        <Text style={styles.statusText}>Could not restore the selected session.</Text>
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.restoreFailed")}</Text>
       ) : null}
       {archivedAgents.length > 0 ? (
         <View style={styles.list}>
@@ -214,7 +210,7 @@ export function ArchivedSessionsSheet({
               strokeWidth={1.5}
             />
           </View>
-          <Text style={styles.emptyStateTitle}>No archived sessions in this workspace.</Text>
+          <Text style={styles.emptyStateTitle}>{t("agentPanel.archivedSessions.empty")}</Text>
         </View>
       ) : null}
     </AdaptiveModalSheet>

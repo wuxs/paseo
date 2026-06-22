@@ -206,6 +206,18 @@ export const ru: TranslationResources = {
       callout: "Этот агент находится в архиве",
       unarchive: "Разархивировать",
     },
+    archivedSessions: {
+      title: "Архивные сеансы",
+      pill: "Архивные сеансы ({{count}})",
+      accessibilityLabel: "Архивные сеансы ({{count}})",
+      untitled: "Сеанс без названия",
+      restoring: "Восстановление...",
+      connectHost: "Подключитесь к хосту, чтобы просмотреть архивные сеансы",
+      loading: "Загрузка архивных сеансов...",
+      refreshing: "Обновление...",
+      restoreFailed: "Не удалось восстановить выбранный сеанс.",
+      empty: "В этом workspace нет архивных сеансов.",
+    },
   },
   sessions: {
     title: "История",

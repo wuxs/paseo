@@ -65,10 +65,8 @@ import { SourceControlPanelIcon } from "@/components/icons/source-control-panel-
 import { WorkspaceGitActions } from "@/git/workspace-actions";
 import { WorkspaceOpenInEditorButton } from "@/screens/workspace/workspace-open-in-editor-button";
 import { WorkspaceScriptsButton } from "@/screens/workspace/workspace-scripts-button";
-import {
-  ArchivedSessionsSheet,
-  selectArchivedAgentsForCwd,
-} from "@/components/archived-sessions-sheet";
+import { selectArchivedAgentsForCwd } from "@/components/archived-sessions";
+import { ArchivedSessionsSheet } from "@/components/archived-sessions-sheet";
 import { ImportSessionSheet } from "@/components/import-session-sheet";
 import { useAgentHistory } from "@/hooks/use-agent-history";
 import { ExplorerSidebarAnimationProvider } from "@/contexts/explorer-sidebar-animation-context";

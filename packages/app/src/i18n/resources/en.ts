@@ -203,6 +203,18 @@ export const en = {
       callout: "This agent is archived",
       unarchive: "Unarchive",
     },
+    archivedSessions: {
+      title: "Archived sessions",
+      pill: "Archived Sessions ({{count}})",
+      accessibilityLabel: "Archived sessions ({{count}})",
+      untitled: "Untitled session",
+      restoring: "Restoring...",
+      connectHost: "Connect to a host to view archived sessions",
+      loading: "Loading archived sessions...",
+      refreshing: "Refreshing...",
+      restoreFailed: "Could not restore the selected session.",
+      empty: "No archived sessions in this workspace.",
+    },
   },
   sessions: {
     title: "History",

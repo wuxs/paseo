@@ -207,6 +207,18 @@ export const fr: TranslationResources = {
       callout: "Cet agent est archivé",
       unarchive: "Désarchiver",
     },
+    archivedSessions: {
+      title: "Sessions archivées",
+      pill: "Sessions archivées ({{count}})",
+      accessibilityLabel: "Sessions archivées ({{count}})",
+      untitled: "Session sans titre",
+      restoring: "Restauration...",
+      connectHost: "Connectez-vous à un hôte pour voir les sessions archivées",
+      loading: "Chargement des sessions archivées...",
+      refreshing: "Actualisation...",
+      restoreFailed: "Impossible de restaurer la session sélectionnée.",
+      empty: "Aucune session archivée dans ce workspace.",
+    },
   },
   sessions: {
     title: "Historique",
