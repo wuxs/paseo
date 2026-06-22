@@ -175,6 +175,7 @@ export const fr: TranslationResources = {
     outline: {
       title: "Plan de session",
       toggle: "Plan",
+      empty: "Aucun élément de plan pour l'instant",
       count: "{{count}} éléments",
       jumpTo: "Aller à {{title}}",
       kinds: {
@@ -527,6 +528,7 @@ export const fr: TranslationResources = {
         toggle: "Basculer l'explorateur",
         changes: "Changements",
         files: "Fichiers",
+        outline: "Plan",
       },
       toasts: {
         copyFailed: "Échec de la copie",

@@ -37,8 +37,13 @@ import { useWindowControlsPadding } from "@/utils/desktop-window";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { isWeb } from "@/constants/platform";
 import { buildWorkspaceAttachmentScopeKey } from "@/attachments/workspace-attachments-store";
+import { AgentStreamOutlinePanel } from "@/agent-stream/outline-panel";
+import { buildAgentStreamOutline } from "@/agent-stream/outline";
+import { useSessionStore, type Agent } from "@/stores/session-store";
+import type { StreamItem } from "@/types/stream";
 
 const MIN_CHAT_WIDTH = 400;
+const EMPTY_STREAM_ITEMS: StreamItem[] = [];
 function logExplorerSidebar(_event: string, _details: Record<string, unknown>): void {}
 
 interface ExplorerSidebarProps {
@@ -427,6 +432,85 @@ interface SidebarContentProps {
   onOpenFile?: (filePath: string) => void;
 }
 
+interface ExplorerOutlinePaneProps {
+  serverId: string;
+  workspaceId?: string | null;
+  workspaceRoot: string;
+}
+
+function isWorkspaceAgent(
+  agent: Agent,
+  workspaceId: string | null | undefined,
+  workspaceRoot: string,
+): boolean {
+  if (workspaceId && agent.workspaceId === workspaceId) {
+    return true;
+  }
+  return agent.cwd === workspaceRoot;
+}
+
+function findExplorerOutlineAgentId(input: {
+  agents: Map<string, Agent>;
+  agentDetails: Map<string, Agent>;
+  focusedAgentId: string | null;
+  workspaceId?: string | null;
+  workspaceRoot: string;
+}): string | null {
+  if (input.focusedAgentId) {
+    const focusedAgent =
+      input.agents.get(input.focusedAgentId) ?? input.agentDetails.get(input.focusedAgentId);
+    if (focusedAgent && isWorkspaceAgent(focusedAgent, input.workspaceId, input.workspaceRoot)) {
+      return focusedAgent.id;
+    }
+  }
+
+  for (const agent of input.agents.values()) {
+    if (isWorkspaceAgent(agent, input.workspaceId, input.workspaceRoot)) {
+      return agent.id;
+    }
+  }
+
+  for (const agent of input.agentDetails.values()) {
+    if (isWorkspaceAgent(agent, input.workspaceId, input.workspaceRoot)) {
+      return agent.id;
+    }
+  }
+
+  return null;
+}
+
+function ExplorerOutlinePane({ serverId, workspaceId, workspaceRoot }: ExplorerOutlinePaneProps) {
+  const agentId = useSessionStore((state) => {
+    const session = state.sessions[serverId];
+    if (!session) {
+      return null;
+    }
+
+    return findExplorerOutlineAgentId({
+      agents: session.agents,
+      agentDetails: session.agentDetails,
+      focusedAgentId: session.focusedAgentId,
+      workspaceId,
+      workspaceRoot,
+    });
+  });
+  const tail = useSessionStore((state) => {
+    if (!agentId) {
+      return EMPTY_STREAM_ITEMS;
+    }
+    return state.sessions[serverId]?.agentStreamTail.get(agentId) ?? EMPTY_STREAM_ITEMS;
+  });
+  const head = useSessionStore((state) => {
+    if (!agentId) {
+      return EMPTY_STREAM_ITEMS;
+    }
+    return state.sessions[serverId]?.agentStreamHead.get(agentId) ?? EMPTY_STREAM_ITEMS;
+  });
+  const entries = useMemo(() => buildAgentStreamOutline([...tail, ...head]), [head, tail]);
+
+  return <AgentStreamOutlinePanel entries={entries} />;
+}
+
 function SidebarContent({
   activeTab,
   onTabPress,
@@ -487,6 +571,13 @@ function SidebarContent({
             onTabPress={onTabPress}
             testID="explorer-tab-files"
           />
+          <ExplorerTabButton
+            tab="outline"
+            active={resolvedTab === "outline"}
+            label={t("workspace.tabs.explorer.outline")}
+            onTabPress={onTabPress}
+            testID="explorer-tab-outline"
+          />
           {isGit && hasPullRequest && (
             <ExplorerTabButton
               tab="pr"
@@ -529,6 +620,13 @@ function SidebarContent({
             workspaceId={workspaceId}
             workspaceRoot={workspaceRoot}
             onOpenFile={onOpenFile}
+          />
+        )}
+        {resolvedTab === "outline" && (
+          <ExplorerOutlinePane
+            serverId={serverId}
+            workspaceId={workspaceId}
+            workspaceRoot={workspaceRoot}
           />
         )}
         {resolvedTab === "pr" && prPane.data && (

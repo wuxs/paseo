@@ -61,8 +61,6 @@ import { resolveStreamRenderStrategy } from "./strategy-resolver";
 import { type StreamSegmentRenderers, type StreamViewportHandle } from "./strategy";
 import { CompletedTurnFooterRow, TurnFooter, type TurnContentStrategy } from "./turn-footer";
 import { layoutStream, type StreamLayoutItem } from "./layout";
-import { AgentStreamOutlinePanel } from "./outline-panel";
-import { buildAgentStreamOutline, type AgentStreamOutlineEntry } from "./outline";
 import {
   type BottomAnchorLocalRequest,
   type BottomAnchorRouteRequest,
@@ -378,13 +376,6 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
     const effectiveStreamItems = isActive ? streamItems : frozenStreamItemsRef.current;
     const effectiveStreamHead = isActive ? streamHead : frozenStreamHeadRef.current;
 
-    const outlineEntries = useMemo(() => {
-      return buildAgentStreamOutline([
-        ...effectiveStreamItems,
-        ...(effectiveStreamHead ?? EMPTY_STREAM_HEAD),
-      ]);
-    }, [effectiveStreamHead, effectiveStreamItems]);
-
     const baseRenderModel = useMemo(() => {
       return buildAgentStreamRenderModel({
         agentStatus: agent.status,
@@ -429,10 +420,6 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
 
     const scrollToBottom = useCallback(() => {
       viewportRef.current?.scrollToBottom("jump-to-bottom");
-    }, []);
-
-    const handleOutlineEntrySelect = useCallback((entry: AgentStreamOutlineEntry) => {
-      viewportRef.current?.scrollToItem(entry.itemId);
     }, []);
 
     const setInlineDetailsExpanded = useCallback(
@@ -792,10 +779,6 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               </View>
             </Animated.View>
           )}
-          <AgentStreamOutlinePanel
-            entries={outlineEntries}
-            onSelectEntry={handleOutlineEntrySelect}
-          />
         </View>
       </ToolCallSheetProvider>
     );

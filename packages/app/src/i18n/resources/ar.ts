@@ -174,6 +174,7 @@ export const ar: TranslationResources = {
     outline: {
       title: "مخطط الجلسة",
       toggle: "المخطط",
+      empty: "لا توجد عناصر مخطط بعد",
       count: "{{count}} عناصر",
       jumpTo: "انتقل إلى {{title}}",
       kinds: {
@@ -522,6 +523,7 @@ export const ar: TranslationResources = {
         toggle: "تبديل المستكشف",
         changes: "التغييرات",
         files: "ملفات",
+        outline: "المخطط",
       },
       toasts: {
         copyFailed: "فشل النسخ",

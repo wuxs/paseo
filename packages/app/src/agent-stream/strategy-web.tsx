@@ -557,20 +557,27 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
     }),
     [],
   );
+  const streamItemAnchorStyle = useMemo((): CSSProperties => {
+    return {
+      display: "flex",
+      flexDirection: "column",
+      width: "100%",
+    };
+  }, []);
   const mountedHistoryRows = useMemo(() => {
     return segments.historyMounted.map((item, index) => (
-      <div key={item.id} data-stream-item-id={item.id}>
+      <div key={item.id} data-stream-item-id={item.id} style={streamItemAnchorStyle}>
         {renderHistoryMountedRow(item, index, segments.historyMounted)}
       </div>
     ));
-  }, [renderHistoryMountedRow, segments.historyMounted]);
+  }, [renderHistoryMountedRow, segments.historyMounted, streamItemAnchorStyle]);
   const liveHeadRows = useMemo(() => {
     return segments.liveHead.map((item, index) => (
-      <div key={item.id} data-stream-item-id={item.id}>
+      <div key={item.id} data-stream-item-id={item.id} style={streamItemAnchorStyle}>
         {renderLiveHeadRow(item, index, segments.liveHead)}
       </div>
     ));
-  }, [renderLiveHeadRow, segments.liveHead]);
+  }, [renderLiveHeadRow, segments.liveHead, streamItemAnchorStyle]);
   const liveAuxiliary = useMemo(() => {
     return renderLiveAuxiliary();
   }, [renderLiveAuxiliary]);

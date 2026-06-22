@@ -174,6 +174,7 @@ export const es: TranslationResources = {
     outline: {
       title: "Esquema de sesión",
       toggle: "Esquema",
+      empty: "Aún no hay elementos de esquema",
       count: "{{count}} elementos",
       jumpTo: "Ir a {{title}}",
       kinds: {
@@ -527,6 +528,7 @@ export const es: TranslationResources = {
         toggle: "Alternar explorador",
         changes: "Cambios",
         files: "Archivos",
+        outline: "Esquema",
       },
       toasts: {
         copyFailed: "Copia fallida",

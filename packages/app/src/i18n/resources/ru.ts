@@ -174,6 +174,7 @@ export const ru: TranslationResources = {
     outline: {
       title: "План сеанса",
       toggle: "План",
+      empty: "Элементов плана пока нет",
       count: "{{count}} элементов",
       jumpTo: "Перейти к {{title}}",
       kinds: {
@@ -526,6 +527,7 @@ export const ru: TranslationResources = {
         toggle: "Переключить проводник",
         changes: "Изменения",
         files: "Файлы",
+        outline: "План",
       },
       toasts: {
         copyFailed: "Не удалось скопировать",

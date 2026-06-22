@@ -68,6 +68,30 @@ describe("panel-store explorer tab resolution", () => {
     ).toBe("files");
   });
 
+  it("restores a stored outline tab for git and non-git checkouts", () => {
+    const key = buildExplorerCheckoutKey(serverId, cwd)!;
+    expect(
+      resolveExplorerTabForCheckout({
+        serverId,
+        cwd,
+        isGit: true,
+        explorerTabByCheckout: {
+          [key]: "outline",
+        },
+      }),
+    ).toBe("outline");
+    expect(
+      resolveExplorerTabForCheckout({
+        serverId,
+        cwd,
+        isGit: false,
+        explorerTabByCheckout: {
+          [key]: "outline",
+        },
+      }),
+    ).toBe("outline");
+  });
+
   it("falls back to default when stored tab is invalid", () => {
     const key = buildExplorerCheckoutKey(serverId, cwd)!;
     expect(
@@ -91,6 +115,20 @@ describe("panel-store explorer tab resolution", () => {
         isGit: false,
         explorerTabByCheckout: {
           [key]: "changes",
+        },
+      }),
+    ).toBe("files");
+  });
+
+  it("coerces stored pull request tabs to files for non-git checkouts", () => {
+    const key = buildExplorerCheckoutKey(serverId, cwd)!;
+    expect(
+      resolveExplorerTabForCheckout({
+        serverId,
+        cwd,
+        isGit: false,
+        explorerTabByCheckout: {
+          [key]: "pr",
         },
       }),
     ).toBe("files");

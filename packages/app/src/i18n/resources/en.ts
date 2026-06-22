@@ -172,6 +172,7 @@ export const en = {
     outline: {
       title: "Session outline",
       toggle: "Outline",
+      empty: "No outline items yet",
       count: "{{count}} items",
       jumpTo: "Jump to {{title}}",
       kinds: {
@@ -522,6 +523,7 @@ export const en = {
         toggle: "Toggle explorer",
         changes: "Changes",
         files: "Files",
+        outline: "Outline",
       },
       toasts: {
         copyFailed: "Copy failed",

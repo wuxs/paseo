@@ -174,6 +174,7 @@ export const zhCN: TranslationResources = {
     outline: {
       title: "会话大纲",
       toggle: "大纲",
+      empty: "暂无大纲项",
       count: "{{count}} 项",
       jumpTo: "跳转到 {{title}}",
       kinds: {
@@ -522,6 +523,7 @@ export const zhCN: TranslationResources = {
         toggle: "切换 explorer",
         changes: "变更",
         files: "文件",
+        outline: "大纲",
       },
       toasts: {
         copyFailed: "复制失败",
