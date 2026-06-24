@@ -39,7 +39,10 @@ import { isWeb } from "@/constants/platform";
 import { buildWorkspaceAttachmentScopeKey } from "@/attachments/workspace-attachments-store";
 import { AgentStreamOutlinePanel } from "@/agent-stream/outline-panel";
 import { buildAgentStreamOutline } from "@/agent-stream/outline";
+import type { AgentStreamOutlineEntry } from "@/agent-stream/outline";
+import { useAgentStreamJumpStore } from "@/agent-stream/jump-store";
 import { useSessionStore, type Agent } from "@/stores/session-store";
+import { navigateToAgent } from "@/utils/navigate-to-agent";
 import type { StreamItem } from "@/types/stream";
 
 const MIN_CHAT_WIDTH = 400;
@@ -432,10 +435,89 @@ interface SidebarContentProps {
   onOpenFile?: (filePath: string) => void;
 }
 
+interface ExplorerHeaderProps {
+  resolvedTab: ExplorerTab;
+  isGit: boolean;
+  hasPullRequest: boolean;
+  prTabLabel: string;
+  isMobile: boolean;
+  onClose: () => void;
+  onTabPress: (tab: ExplorerTab) => void;
+  paddingRight: number;
+}
+
+function ExplorerHeader({
+  resolvedTab,
+  isGit,
+  hasPullRequest,
+  prTabLabel,
+  isMobile,
+  onClose,
+  onTabPress,
+  paddingRight,
+}: ExplorerHeaderProps) {
+  const { theme } = useUnistyles();
+  const { t } = useTranslation();
+  const headerStyle = useMemo(() => [styles.header, { paddingRight }], [paddingRight]);
+
+  return (
+    <View style={headerStyle} testID="explorer-header">
+      <TitlebarDragRegion />
+      <View style={styles.tabsContainer}>
+        {isGit && (
+          <ExplorerTabButton
+            tab="changes"
+            active={resolvedTab === "changes"}
+            label={t("workspace.tabs.explorer.changes")}
+            onTabPress={onTabPress}
+            testID="explorer-tab-changes"
+          />
+        )}
+        <ExplorerTabButton
+          tab="files"
+          active={resolvedTab === "files"}
+          label={t("workspace.tabs.explorer.files")}
+          onTabPress={onTabPress}
+          testID="explorer-tab-files"
+        />
+        <ExplorerTabButton
+          tab="outline"
+          active={resolvedTab === "outline"}
+          label={t("workspace.tabs.explorer.outline")}
+          onTabPress={onTabPress}
+          testID="explorer-tab-outline"
+        />
+        {isGit && hasPullRequest && (
+          <ExplorerTabButton
+            tab="pr"
+            active={resolvedTab === "pr"}
+            label={prTabLabel}
+            onTabPress={onTabPress}
+            testID="explorer-tab-pr"
+          >
+            <PullRequestTabIcon
+              size={13}
+              color={resolvedTab === "pr" ? theme.colors.foreground : theme.colors.foregroundMuted}
+            />
+          </ExplorerTabButton>
+        )}
+      </View>
+      <View style={styles.headerRightSection}>
+        {isMobile && (
+          <Pressable onPress={onClose} style={styles.closeButton}>
+            <X size={18} color={theme.colors.foregroundMuted} />
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
 interface ExplorerOutlinePaneProps {
   serverId: string;
   workspaceId?: string | null;
   workspaceRoot: string;
+  onRevealAgent?: () => void;
 }
 
 function isWorkspaceAgent(
@@ -479,7 +561,13 @@ function findExplorerOutlineAgentId(input: {
   return null;
 }
 
-function ExplorerOutlinePane({ serverId, workspaceId, workspaceRoot }: ExplorerOutlinePaneProps) {
+function ExplorerOutlinePane({
+  serverId,
+  workspaceId,
+  workspaceRoot,
+  onRevealAgent,
+}: ExplorerOutlinePaneProps) {
+  const requestJump = useAgentStreamJumpStore((state) => state.requestJump);
   const agentId = useSessionStore((state) => {
     const session = state.sessions[serverId];
     if (!session) {
@@ -507,8 +595,19 @@ function ExplorerOutlinePane({ serverId, workspaceId, workspaceRoot }: ExplorerO
     return state.sessions[serverId]?.agentStreamHead.get(agentId) ?? EMPTY_STREAM_ITEMS;
   });
   const entries = useMemo(() => buildAgentStreamOutline([...tail, ...head]), [head, tail]);
+  const handleSelectEntry = useCallback(
+    (entry: AgentStreamOutlineEntry) => {
+      if (!agentId) {
+        return;
+      }
+      navigateToAgent({ serverId, agentId });
+      requestJump({ serverId, agentId, itemId: entry.itemId });
+      onRevealAgent?.();
+    },
+    [agentId, onRevealAgent, requestJump, serverId],
+  );
 
-  return <AgentStreamOutlinePanel entries={entries} />;
+  return <AgentStreamOutlinePanel entries={entries} onSelectEntry={handleSelectEntry} />;
 }
 
 function SidebarContent({
@@ -523,8 +622,6 @@ function SidebarContent({
   isOpen,
   onOpenFile,
 }: SidebarContentProps) {
-  const { theme } = useUnistyles();
-  const { t } = useTranslation();
   const padding = useWindowControlsPadding("explorerSidebar");
   const canQueryPullRequest = isGit && Boolean(workspaceRoot);
   const prPane = usePrPaneData({
@@ -544,65 +641,18 @@ function SidebarContent({
     [serverId, workspaceId, workspaceRoot],
   );
 
-  const headerStyle = useMemo(
-    () => [styles.header, { paddingRight: padding.right }],
-    [padding.right],
-  );
-
   return (
     <View style={styles.sidebarContent} pointerEvents="auto">
-      {/* Header with tabs and close button */}
-      <View style={headerStyle} testID="explorer-header">
-        <TitlebarDragRegion />
-        <View style={styles.tabsContainer}>
-          {isGit && (
-            <ExplorerTabButton
-              tab="changes"
-              active={resolvedTab === "changes"}
-              label={t("workspace.tabs.explorer.changes")}
-              onTabPress={onTabPress}
-              testID="explorer-tab-changes"
-            />
-          )}
-          <ExplorerTabButton
-            tab="files"
-            active={resolvedTab === "files"}
-            label={t("workspace.tabs.explorer.files")}
-            onTabPress={onTabPress}
-            testID="explorer-tab-files"
-          />
-          <ExplorerTabButton
-            tab="outline"
-            active={resolvedTab === "outline"}
-            label={t("workspace.tabs.explorer.outline")}
-            onTabPress={onTabPress}
-            testID="explorer-tab-outline"
-          />
-          {isGit && hasPullRequest && (
-            <ExplorerTabButton
-              tab="pr"
-              active={resolvedTab === "pr"}
-              label={prTabLabel}
-              onTabPress={onTabPress}
-              testID="explorer-tab-pr"
-            >
-              <PullRequestTabIcon
-                size={13}
-                color={
-                  resolvedTab === "pr" ? theme.colors.foreground : theme.colors.foregroundMuted
-                }
-              />
-            </ExplorerTabButton>
-          )}
-        </View>
-        <View style={styles.headerRightSection}>
-          {isMobile && (
-            <Pressable onPress={onClose} style={styles.closeButton}>
-              <X size={18} color={theme.colors.foregroundMuted} />
-            </Pressable>
-          )}
-        </View>
-      </View>
+      <ExplorerHeader
+        resolvedTab={resolvedTab}
+        isGit={isGit}
+        hasPullRequest={hasPullRequest}
+        prTabLabel={prTabLabel}
+        isMobile={isMobile}
+        onClose={onClose}
+        onTabPress={onTabPress}
+        paddingRight={padding.right}
+      />
 
       {/* Content based on active tab */}
       <View style={styles.contentArea} testID="explorer-content-area">
@@ -627,6 +677,7 @@ function SidebarContent({
             serverId={serverId}
             workspaceId={workspaceId}
             workspaceRoot={workspaceRoot}
+            onRevealAgent={isMobile ? onClose : undefined}
           />
         )}
         {resolvedTab === "pr" && prPane.data && (

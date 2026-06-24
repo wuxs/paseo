@@ -10,6 +10,7 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import invariant from "tiny-invariant";
 import { shallow, useShallow } from "zustand/shallow";
 import { useStoreWithEqualityFn } from "zustand/traditional";
+import { useAgentStreamJumpStore } from "@/agent-stream/jump-store";
 import { AgentStreamView, type AgentStreamViewHandle } from "@/agent-stream/view";
 import { ArchivedAgentCallout } from "@/components/archived-agent-callout";
 import { Composer } from "@/composer";
@@ -800,6 +801,14 @@ function ChatAgentContent({
   const agentHistorySyncGeneration = useSessionStore((state) =>
     agentId ? (state.sessions[serverId]?.agentHistorySyncGeneration?.get(agentId) ?? -1) : -1,
   );
+  const pendingStreamJump = useAgentStreamJumpStore((state) => {
+    const request = state.request;
+    if (!request || request.serverId !== serverId || request.agentId !== agentId) {
+      return null;
+    }
+    return request;
+  });
+  const consumeStreamJump = useAgentStreamJumpStore((state) => state.consumeJump);
   const hasActiveCreateHandoff = useCreateFlowStore((state) =>
     findActiveCreateHandoff({ pendingByDraftId: state.pendingByDraftId, serverId, agentId }),
   );
@@ -993,6 +1002,14 @@ function ChatAgentContent({
     }
     streamViewRef.current?.scrollToBottom("message-sent");
   }, [agentId]);
+
+  useEffect(() => {
+    if (!pendingStreamJump || !isPaneFocused || effectiveAgent?.id !== agentId) {
+      return;
+    }
+    streamViewRef.current?.scrollToItem(pendingStreamJump.itemId);
+    consumeStreamJump(pendingStreamJump.id);
+  }, [agentId, consumeStreamJump, effectiveAgent?.id, isPaneFocused, pendingStreamJump]);
 
   useEffect(() => {
     if (!agentId) {
