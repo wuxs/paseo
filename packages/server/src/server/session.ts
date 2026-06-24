@@ -18,6 +18,7 @@ import {
   type StartWorkspaceScriptRequest,
   type CloseItemsRequest,
   type DirectorySuggestionsRequest,
+  type AgentSearchUserMessagesRequest,
   type ProjectPlacementPayload,
   type WorkspaceSetupSnapshot,
   type WorkspaceDescriptorPayload,
@@ -122,6 +123,7 @@ import {
 } from "./agent/agent-sdk-types.js";
 import type { StoredAgentRecord } from "./agent/agent-storage.js";
 import type { AgentStorage } from "./agent/agent-storage.js";
+import type { UserMessageIndex } from "./agent/user-message-index.js";
 import {
   ImportSessionsRequestError,
   importProviderSession,
@@ -441,6 +443,7 @@ export interface SessionOptions {
   worktreesRoot?: string;
   agentManager: AgentManager;
   agentStorage: AgentStorage;
+  userMessageIndex?: UserMessageIndex | null;
   projectRegistry: ProjectRegistry;
   workspaceRegistry: WorkspaceRegistry;
   filesystem?: SessionFileSystem;
@@ -571,6 +574,9 @@ export class Session {
   private agentTools: ToolSet | null = null;
   private agentManager: AgentManager;
   private readonly agentStorage: AgentStorage;
+  private readonly userMessageIndex: UserMessageIndex | null;
+  /** Agents already backfilled into the message index this session — backfill runs once per agent. */
+  private readonly backfilledAgentIds = new Set<string>();
   private readonly projectRegistry: ProjectRegistry;
   private readonly workspaceRegistry: WorkspaceRegistry;
   private readonly filesystem: SessionFileSystem;
@@ -640,6 +646,7 @@ export class Session {
       worktreesRoot,
       agentManager,
       agentStorage,
+      userMessageIndex,
       projectRegistry,
       workspaceRegistry,
       filesystem,
@@ -702,6 +709,7 @@ export class Session {
     });
     this.agentManager = agentManager;
     this.agentStorage = agentStorage;
+    this.userMessageIndex = userMessageIndex ?? null;
     this.projectRegistry = projectRegistry;
     this.workspaceRegistry = workspaceRegistry;
     this.filesystem = filesystem ?? nodeSessionFileSystem;
@@ -1629,6 +1637,7 @@ export class Session {
       this.dispatchVoiceAndControlMessage(msg) ??
       this.dispatchAgentRewindMessage(msg) ??
       this.dispatchAgentRelationshipMessage(msg) ??
+      this.dispatchAgentSearchMessage(msg) ??
       this.dispatchAgentLifecycleMessage(msg) ??
       this.dispatchAgentConfigMessage(msg) ??
       this.dispatchCheckoutMessage(msg) ??
@@ -1703,6 +1712,15 @@ export class Session {
     switch (msg.type) {
       case "agent.detach.request":
         return this.handleDetachAgentRequest(msg.agentId, msg.requestId);
+      default:
+        return undefined;
+    }
+  }
+
+  private dispatchAgentSearchMessage(msg: SessionInboundMessage): Promise<void> | undefined {
+    switch (msg.type) {
+      case "agent.search.user_messages.request":
+        return this.handleSearchUserMessagesRequest(msg);
       default:
         return undefined;
     }
@@ -2054,10 +2072,9 @@ export class Session {
   private async handleDeleteAgentRequest(agentId: string, requestId: string): Promise<void> {
     this.sessionLogger.info({ agentId }, `Deleting agent ${agentId} from registry`);
 
+    const storedRecord = await this.agentStorage.get(agentId);
     const knownWorkspaceId =
-      this.agentManager.getAgent(agentId)?.workspaceId ??
-      (await this.agentStorage.get(agentId))?.workspaceId ??
-      null;
+      this.agentManager.getAgent(agentId)?.workspaceId ?? storedRecord?.workspaceId ?? null;
 
     // File-backed storage still needs an early delete fence before closeAgent().
     beginAgentDeleteIfSupported(this.agentStorage, agentId);
@@ -2077,6 +2094,9 @@ export class Session {
 
     try {
       await this.agentStorage.remove(agentId);
+      if (storedRecord?.cwd && this.userMessageIndex) {
+        await this.userMessageIndex.remove(agentId, storedRecord.cwd);
+      }
       await this.agentManager.deleteCommittedTimeline(agentId);
     } catch (error) {
       this.sessionLogger.error({ err: error, agentId }, `Failed to fully delete agent ${agentId}`);
@@ -2567,6 +2587,102 @@ export class Session {
   /**
    * Handle text message to agent (with optional image attachments)
    */
+  private async appendUserMessageIndex(input: {
+    agentId: string;
+    text: string;
+    messageId?: string | null;
+    cwd?: string | null;
+  }): Promise<void> {
+    const text = input.text.trim();
+    if (!text || !this.userMessageIndex) {
+      return;
+    }
+    // Prefer the in-memory agent (always loaded on the send path) over a disk
+    // read; only fall back to storage when neither cwd nor a live agent exists.
+    const cwd =
+      input.cwd ??
+      this.agentManager.getAgent(input.agentId)?.cwd ??
+      (await this.agentStorage.get(input.agentId))?.cwd;
+    if (!cwd) {
+      this.sessionLogger.warn(
+        { agentId: input.agentId },
+        "Skipping user message index without cwd",
+      );
+      return;
+    }
+    try {
+      await this.userMessageIndex.append({
+        agentId: input.agentId,
+        cwd,
+        text,
+        messageId: input.messageId,
+      });
+    } catch (error) {
+      this.sessionLogger.warn(
+        { err: error, agentId: input.agentId },
+        "Failed to append user message index",
+      );
+    }
+  }
+
+  private async backfillUserMessageIndexForAgents(agentIds: readonly string[] | undefined) {
+    const index = this.userMessageIndex;
+    if (!index || !agentIds || agentIds.length === 0) {
+      return;
+    }
+
+    const pending = [...new Set(agentIds)].filter((id) => !this.backfilledAgentIds.has(id));
+    if (pending.length === 0) {
+      return;
+    }
+
+    await Promise.all(
+      pending.map(async (agentId) => {
+        // Optimistically mark first so concurrent searches don't double-backfill.
+        this.backfilledAgentIds.add(agentId);
+        try {
+          const record = await this.agentStorage.get(agentId);
+          const cwd = record?.cwd;
+          if (!cwd) {
+            return;
+          }
+          // A persisted marker (not file existence) is the backfill sentinel, so a
+          // live append never blocks pre-feature history from being indexed. Safe
+          // to merge with live entries because the timeline's user_message id is the
+          // same client messageId the live append used, so backfill de-dupes by id.
+          if (await index.isBackfilled(agentId, cwd)) {
+            return;
+          }
+          // Read committed timeline directly from durable storage — must NOT load
+          // the (possibly archived) agent into the manager just to search it.
+          const rows = await this.agentManager.getCommittedTimelineRows(agentId);
+          const messages = [];
+          for (const row of rows) {
+            const item = row.item;
+            if (item.type !== "user_message") continue;
+            const timestamp = Date.parse(row.timestamp);
+            messages.push({
+              agentId,
+              cwd,
+              text: item.text,
+              messageId: item.messageId ?? `${agentId}:timeline:${row.seq}`,
+              ...(Number.isFinite(timestamp) && timestamp >= 0 ? { timestamp } : {}),
+            });
+          }
+          await index.backfill({ agentId, cwd, messages });
+          await index.markBackfilled(agentId, cwd);
+        } catch (error) {
+          // Allow a retry on a later search rather than permanently skipping.
+          this.backfilledAgentIds.delete(agentId);
+          this.sessionLogger.warn(
+            { err: error, agentId },
+            "Failed to backfill user message search index",
+          );
+        }
+      }),
+    );
+  }
+
   private async handleSendAgentMessage(
     agentId: string,
     text: string,
@@ -2605,6 +2721,7 @@ export class Session {
         runOptions,
         logger: this.sessionLogger,
       });
+      await this.appendUserMessageIndex({ agentId, text, messageId });
       return { ok: true };
     } catch (error) {
       this.handleAgentRunError(agentId, error, "Failed to send agent message");
@@ -2703,6 +2820,14 @@ export class Session {
         },
       );
       createdAgentId = snapshot.id;
+      if (trimmedPrompt) {
+        await this.appendUserMessageIndex({
+          agentId: snapshot.id,
+          cwd: createAgentConfig.cwd,
+          text: trimmedPrompt,
+          messageId: clientMessageId,
+        });
+      }
       if (!createdWorktree && msg.workspaceId) {
         await this.writeInitialWorkspaceTitleIfUntitled(workspaceId, workspacePromptTitle);
       }
@@ -5239,6 +5364,43 @@ export class Session {
     }
   }
 
+  private async handleSearchUserMessagesRequest(
+    request: AgentSearchUserMessagesRequest,
+  ): Promise<void> {
+    try {
+      if (!this.userMessageIndex) {
+        throw new Error("User message search is not available");
+      }
+      await this.backfillUserMessageIndexForAgents(request.agentIds);
+      const results = await this.userMessageIndex.search({
+        query: request.query,
+        limit: request.limit,
+        agentIds: request.agentIds,
+      });
+      this.emit({
+        type: "agent.search.user_messages.response",
+        payload: {
+          requestId: request.requestId,
+          results,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.sessionLogger.error(
+        { err: error },
+        "Failed to handle agent.search.user_messages.request",
+      );
+      this.emit({
+        type: "agent.search.user_messages.response",
+        payload: {
+          requestId: request.requestId,
+          results: [],
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  }
+
   private async handleFetchRecentProviderSessions(
     request: Extract<SessionInboundMessage, { type: "fetch_recent_provider_sessions_request" }>,
   ): Promise<void> {
@@ -6403,6 +6565,11 @@ export class Session {
           prompt,
           messageId: msg.messageId,
           logger: this.sessionLogger,
+        });
+        await this.appendUserMessageIndex({
+          agentId,
+          text: msg.text,
+          messageId: msg.messageId,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

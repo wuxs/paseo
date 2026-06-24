@@ -247,6 +247,10 @@ export const es: TranslationResources = {
       refreshing: "Actualizando...",
       restoreFailed: "No se pudo restaurar la sesión seleccionada.",
       empty: "No hay sesiones archivadas en este workspace.",
+      searchPlaceholder: "Buscar mensajes en sesiones archivadas",
+      searching: "Buscando mensajes archivados...",
+      searchEmpty: "Ningún mensaje archivado coincide con su búsqueda.",
+      searchUpdateHost: "Actualice el host para buscar mensajes archivados.",
     },
   },
   sessions: {

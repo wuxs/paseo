@@ -243,6 +243,10 @@ export const en = {
       refreshing: "Refreshing...",
       restoreFailed: "Could not restore the selected session.",
       empty: "No archived sessions in this workspace.",
+      searchPlaceholder: "Search messages in archived sessions",
+      searching: "Searching archived messages...",
+      searchEmpty: "No archived messages matched your search.",
+      searchUpdateHost: "Update the host to search archived messages.",
     },
   },
   sessions: {

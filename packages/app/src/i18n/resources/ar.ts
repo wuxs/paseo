@@ -244,6 +244,10 @@ export const ar: TranslationResources = {
       refreshing: "جارٍ التحديث...",
       restoreFailed: "تعذرت استعادة الجلسة المحددة.",
       empty: "لا توجد جلسات مؤرشفة في هذا workspace.",
+      searchPlaceholder: "ابحث في رسائل الجلسات المؤرشفة",
+      searching: "جارٍ البحث في الرسائل المؤرشفة...",
+      searchEmpty: "لا توجد رسائل مؤرشفة تطابق بحثك.",
+      searchUpdateHost: "حدّث المضيف للبحث في الرسائل المؤرشفة.",
     },
   },
   sessions: {

@@ -6,11 +6,13 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { SearchInput } from "@/components/ui/combobox";
 import { getProviderIcon } from "@/components/provider-icons";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { agentHistoryQueryKey } from "@/hooks/agent-history-query-key";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { useAgentHistory } from "@/hooks/use-agent-history";
+import { useAgentMessageSearch } from "@/hooks/use-agent-message-search";
 import { formatTimeAgo } from "@/utils/time";
 import { selectArchivedAgentsForCwd } from "./archived-sessions";
 
@@ -35,12 +37,19 @@ function getRowTitle(agent: AggregatedAgent, fallbackTitle: string): string {
 
 interface ArchivedSessionRowProps {
   agent: AggregatedAgent;
+  matchPreview?: string | null;
   disabled: boolean;
   pending: boolean;
   onPress: (agent: AggregatedAgent) => void;
 }
 
-function ArchivedSessionRow({ agent, disabled, pending, onPress }: ArchivedSessionRowProps) {
+function ArchivedSessionRow({
+  agent,
+  matchPreview,
+  disabled,
+  pending,
+  onPress,
+}: ArchivedSessionRowProps) {
   const { theme } = useUnistyles();
   const { t } = useTranslation();
   const ProviderIcon = getProviderIcon(agent.provider);
@@ -88,8 +97,119 @@ function ArchivedSessionRow({ agent, disabled, pending, onPress }: ArchivedSessi
             {agent.cwd}
           </Text>
         ) : null}
+        {matchPreview ? (
+          <Text style={styles.rowPreview} numberOfLines={2}>
+            {matchPreview}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
+  );
+}
+
+function ArchivedSessionsEmptyState({ label, testID }: { label: string; testID: string }) {
+  const { theme } = useUnistyles();
+  return (
+    <View style={styles.emptyState} testID={testID}>
+      <View style={styles.emptyStateIcon}>
+        <Inbox size={theme.iconSize.lg} color={theme.colors.foregroundMuted} strokeWidth={1.5} />
+      </View>
+      <Text style={styles.emptyStateTitle}>{label}</Text>
+    </View>
+  );
+}
+
+function ArchivedSessionsStatusRows({
+  isClientReady,
+  showLoadingRow,
+  showRevalidatingHint,
+  hasRestoreError,
+  searchError,
+  showSearchLoading,
+}: {
+  isClientReady: boolean;
+  showLoadingRow: boolean;
+  showRevalidatingHint: boolean;
+  hasRestoreError: boolean;
+  searchError: string | null;
+  showSearchLoading: boolean;
+}) {
+  const { theme } = useUnistyles();
+  const { t } = useTranslation();
+  return (
+    <>
+      {!isClientReady ? (
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.connectHost")}</Text>
+      ) : null}
+      {showLoadingRow ? (
+        <View style={styles.statusRow}>
+          <LoadingSpinner color={theme.colors.foregroundMuted} />
+          <Text style={styles.statusText}>{t("agentPanel.archivedSessions.loading")}</Text>
+        </View>
+      ) : null}
+      {showRevalidatingHint ? (
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.refreshing")}</Text>
+      ) : null}
+      {hasRestoreError ? (
+        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.restoreFailed")}</Text>
+      ) : null}
+      {searchError ? <Text style={styles.statusText}>{searchError}</Text> : null}
+      {showSearchLoading ? (
+        <View style={styles.statusRow}>
+          <LoadingSpinner color={theme.colors.foregroundMuted} />
+          <Text style={styles.statusText}>{t("agentPanel.archivedSessions.searching")}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function ArchivedSessionRows({
+  agents,
+  pendingAgentId,
+  onRestore,
+}: {
+  agents: AggregatedAgent[];
+  pendingAgentId: string | null;
+  onRestore: (agent: AggregatedAgent) => void;
+}) {
+  return (
+    <View style={styles.list}>
+      {agents.map((agent) => (
+        <ArchivedSessionRow
+          key={agent.id}
+          agent={agent}
+          disabled={pendingAgentId != null}
+          pending={pendingAgentId === agent.id}
+          onPress={onRestore}
+        />
+      ))}
+    </View>
+  );
+}
+
+function ArchivedSearchRows({
+  rows,
+  pendingAgentId,
+  onRestore,
+}: {
+  rows: Array<{ agent: AggregatedAgent; preview: string }>;
+  pendingAgentId: string | null;
+  onRestore: (agent: AggregatedAgent) => void;
+}) {
+  return (
+    <View style={styles.list}>
+      {rows.map(({ agent, preview }) => (
+        <ArchivedSessionRow
+          key={agent.id}
+          agent={agent}
+          matchPreview={preview}
+          disabled={pendingAgentId != null}
+          pending={pendingAgentId === agent.id}
+          onPress={onRestore}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -100,7 +220,6 @@ export function ArchivedSessionsSheet({
   onClose,
   onUnarchivedAgent,
 }: ArchivedSessionsSheetProps) {
-  const { theme } = useUnistyles();
   const { t } = useTranslation();
   const client = useHostRuntimeClient(serverId);
   const isConnected = useHostRuntimeIsConnected(serverId);
@@ -111,9 +230,40 @@ export function ArchivedSessionsSheet({
   });
 
   const archivedAgents = useMemo(() => selectArchivedAgentsForCwd(agents, cwd), [agents, cwd]);
+  const archivedAgentIds = useMemo(() => archivedAgents.map((agent) => agent.id), [archivedAgents]);
+  const archivedAgentById = useMemo(
+    () => new Map(archivedAgents.map((agent) => [agent.id, agent] as const)),
+    [archivedAgents],
+  );
 
   const [pendingAgentId, setPendingAgentId] = useState<string | null>(null);
   const [errorAgentId, setErrorAgentId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const trimmedSearchQuery = searchQuery.trim();
+  const isSearching = trimmedSearchQuery.length >= 2;
+  const search = useAgentMessageSearch({
+    serverId,
+    query: trimmedSearchQuery,
+    agentIds: archivedAgentIds,
+    limit: 50,
+    enabled: visible && archivedAgentIds.length > 0,
+  });
+  const searchedAgents = useMemo(() => {
+    const result: Array<{ agent: AggregatedAgent; preview: string }> = [];
+    const seen = new Set<string>();
+    for (const match of search.results) {
+      if (seen.has(match.agentId)) {
+        continue;
+      }
+      const agent = archivedAgentById.get(match.agentId);
+      if (!agent) {
+        continue;
+      }
+      seen.add(match.agentId);
+      result.push({ agent, preview: match.preview });
+    }
+    return result;
+  }, [archivedAgentById, search.results]);
 
   // Clear transient row state when the sheet hides so a stale "Could not restore"
   // banner doesn't greet the user on the next open.
@@ -121,6 +271,7 @@ export function ArchivedSessionsSheet({
     if (!visible) {
       setPendingAgentId(null);
       setErrorAgentId(null);
+      setSearchQuery("");
     }
   }, [visible]);
 
@@ -160,9 +311,11 @@ export function ArchivedSessionsSheet({
   );
 
   const isEmpty = !isInitialLoad && archivedAgents.length === 0;
+  const isSearchEmpty = isSearching && !search.isLoading && searchedAgents.length === 0;
   const isClientReady = Boolean(client && isConnected);
   const showLoadingRow = visible && isInitialLoad && isClientReady;
   const showRevalidatingHint = visible && isRevalidating && !isInitialLoad;
+  const showSearchLoading = search.isFetching && isSearching;
 
   return (
     <AdaptiveModalSheet
@@ -173,45 +326,48 @@ export function ArchivedSessionsSheet({
       desktopMaxWidth={560}
       snapPoints={ARCHIVED_SHEET_SNAP_POINTS}
     >
-      {!isClientReady ? (
-        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.connectHost")}</Text>
-      ) : null}
-      {showLoadingRow ? (
-        <View style={styles.statusRow}>
-          <LoadingSpinner color={theme.colors.foregroundMuted} />
-          <Text style={styles.statusText}>{t("agentPanel.archivedSessions.loading")}</Text>
-        </View>
-      ) : null}
-      {showRevalidatingHint ? (
-        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.refreshing")}</Text>
-      ) : null}
-      {errorAgentId ? (
-        <Text style={styles.statusText}>{t("agentPanel.archivedSessions.restoreFailed")}</Text>
-      ) : null}
+      <ArchivedSessionsStatusRows
+        isClientReady={isClientReady}
+        showLoadingRow={showLoadingRow}
+        showRevalidatingHint={showRevalidatingHint}
+        hasRestoreError={errorAgentId !== null}
+        searchError={search.error}
+        showSearchLoading={showSearchLoading}
+      />
       {archivedAgents.length > 0 ? (
-        <View style={styles.list}>
-          {archivedAgents.map((agent) => (
-            <ArchivedSessionRow
-              key={agent.id}
-              agent={agent}
-              disabled={pendingAgentId != null}
-              pending={pendingAgentId === agent.id}
-              onPress={handleRestore}
-            />
-          ))}
+        <View style={styles.searchContainer}>
+          <SearchInput
+            placeholder={t("agentPanel.archivedSessions.searchPlaceholder")}
+            onChangeText={setSearchQuery}
+            resetKey={visible ? "visible" : "hidden"}
+          />
         </View>
+      ) : null}
+      {!isSearching && archivedAgents.length > 0 ? (
+        <ArchivedSessionRows
+          agents={archivedAgents}
+          pendingAgentId={pendingAgentId}
+          onRestore={handleRestore}
+        />
+      ) : null}
+      {isSearching && searchedAgents.length > 0 ? (
+        <ArchivedSearchRows
+          rows={searchedAgents}
+          pendingAgentId={pendingAgentId}
+          onRestore={handleRestore}
+        />
+      ) : null}
+      {isSearchEmpty ? (
+        <ArchivedSessionsEmptyState
+          testID="archived-sessions-search-empty-state"
+          label={t("agentPanel.archivedSessions.searchEmpty")}
+        />
       ) : null}
       {isEmpty && isClientReady ? (
-        <View style={styles.emptyState} testID="archived-sessions-empty-state">
-          <View style={styles.emptyStateIcon}>
-            <Inbox
-              size={theme.iconSize.lg}
-              color={theme.colors.foregroundMuted}
-              strokeWidth={1.5}
-            />
-          </View>
-          <Text style={styles.emptyStateTitle}>{t("agentPanel.archivedSessions.empty")}</Text>
-        </View>
+        <ArchivedSessionsEmptyState
+          testID="archived-sessions-empty-state"
+          label={t("agentPanel.archivedSessions.empty")}
+        />
       ) : null}
     </AdaptiveModalSheet>
   );
@@ -220,6 +376,9 @@ export function ArchivedSessionsSheet({
 const styles = StyleSheet.create((theme) => ({
   list: {
     gap: theme.spacing[1],
+  },
+  searchContainer: {
+    marginBottom: theme.spacing[2],
   },
   row: {
     flexDirection: "row",
@@ -266,6 +425,10 @@ const styles = StyleSheet.create((theme) => ({
   rowCwd: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.xs,
+  },
+  rowPreview: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
   },
   statusRow: {
     flexDirection: "row",

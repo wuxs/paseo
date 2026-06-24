@@ -489,6 +489,21 @@ export type FetchAgentHistoryOptions = Omit<FetchAgentHistoryRequest, "type" | "
 };
 export type FetchAgentHistoryEntry = FetchAgentHistoryPayload["entries"][number];
 export type FetchAgentHistoryPageInfo = FetchAgentHistoryPayload["pageInfo"];
+export type AgentSearchUserMessagesPayload = Extract<
+  SessionOutboundMessage,
+  { type: "agent.search.user_messages.response" }
+>["payload"];
+type AgentSearchUserMessagesRequest = Extract<
+  SessionInboundMessage,
+  { type: "agent.search.user_messages.request" }
+>;
+export type AgentSearchUserMessagesOptions = Omit<
+  AgentSearchUserMessagesRequest,
+  "type" | "requestId"
+> & {
+  requestId?: string;
+};
+export type AgentSearchUserMessagesResult = AgentSearchUserMessagesPayload["results"][number];
 type FetchRecentProviderSessionsPayload = Extract<
   SessionOutboundMessage,
   { type: "fetch_recent_provider_sessions_response" }
@@ -1808,6 +1823,34 @@ export class DaemonClient {
       options: { skipQueue: true },
       select: (msg) => {
         if (msg.type !== "fetch_agent_history_response") {
+          return null;
+        }
+        if (msg.payload.requestId !== resolvedRequestId) {
+          return null;
+        }
+        return msg.payload;
+      },
+    });
+  }
+
+  async searchUserMessages(
+    options: AgentSearchUserMessagesOptions,
+  ): Promise<AgentSearchUserMessagesPayload> {
+    const resolvedRequestId = this.createRequestId(options.requestId);
+    const message = SessionInboundMessageSchema.parse({
+      type: "agent.search.user_messages.request",
+      requestId: resolvedRequestId,
+      query: options.query,
+      ...(options.limit ? { limit: options.limit } : {}),
+      ...(options.agentIds ? { agentIds: options.agentIds } : {}),
+    });
+    return this.sendRequest({
+      requestId: resolvedRequestId,
+      message,
+      timeout: 10000,
+      options: { skipQueue: true },
+      select: (msg) => {
+        if (msg.type !== "agent.search.user_messages.response") {
           return null;
         }
         if (msg.payload.requestId !== resolvedRequestId) {

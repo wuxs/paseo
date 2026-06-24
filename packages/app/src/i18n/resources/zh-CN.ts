@@ -244,6 +244,10 @@ export const zhCN: TranslationResources = {
       refreshing: "正在刷新...",
       restoreFailed: "无法恢复所选会话。",
       empty: "此 workspace 中没有已归档会话。",
+      searchPlaceholder: "搜索已归档会话中的消息",
+      searching: "正在搜索已归档消息...",
+      searchEmpty: "没有匹配的已归档消息。",
+      searchUpdateHost: "更新 host 以搜索已归档消息。",
     },
   },
   sessions: {

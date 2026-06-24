@@ -246,6 +246,10 @@ export const ru: TranslationResources = {
       refreshing: "Обновление...",
       restoreFailed: "Не удалось восстановить выбранный сеанс.",
       empty: "В этом workspace нет архивных сеансов.",
+      searchPlaceholder: "Искать сообщения в архивных сеансах",
+      searching: "Поиск архивных сообщений...",
+      searchEmpty: "Архивные сообщения по вашему запросу не найдены.",
+      searchUpdateHost: "Обновите host, чтобы искать архивные сообщения.",
     },
   },
   sessions: {

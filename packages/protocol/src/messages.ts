@@ -1031,6 +1031,14 @@ export const FetchAgentRequestMessageSchema = z.object({
   agentId: z.string(),
 });
 
+export const AgentSearchUserMessagesRequestSchema = z.object({
+  type: z.literal("agent.search.user_messages.request"),
+  requestId: z.string(),
+  query: z.string(),
+  limit: z.number().int().positive().max(200).optional(),
+  agentIds: z.array(z.string()).optional(),
+});
+
 export const SendAgentMessageRequestSchema = z.object({
   type: z.literal("send_agent_message_request"),
   requestId: z.string(),
@@ -2041,6 +2049,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   RefreshProvidersSnapshotRequestMessageSchema,
   ProviderDiagnosticRequestMessageSchema,
   ProviderUsageListRequestMessageSchema,
+  AgentSearchUserMessagesRequestSchema,
   ResumeAgentRequestMessageSchema,
   ImportAgentRequestMessageSchema,
   RefreshAgentRequestMessageSchema,
@@ -2319,6 +2328,8 @@ export const ServerInfoStatusPayloadSchema = z
         providerUsageList: z.boolean().optional(),
         // COMPAT(agentDetach): added in v0.1.98, remove gate after 2026-12-19 once daemon floor >= v0.1.98.
         agentDetach: z.boolean().optional(),
+        // COMPAT(userMessageSearch): added in v0.1.99, remove gate after 2026-12-24 once daemon floor >= v0.1.99.
+        userMessageSearch: z.boolean().optional(),
       })
       .optional(),
   })
@@ -2695,6 +2706,23 @@ export const FetchAgentHistoryResponseMessageSchema = z.object({
     requestId: z.string(),
     entries: z.array(AgentDirectoryResponseEntrySchema),
     pageInfo: AgentDirectoryPageInfoSchema,
+  }),
+});
+
+export const AgentSearchUserMessagesResultSchema = z.object({
+  id: z.string(),
+  agentId: z.string(),
+  cwd: z.string().nullable(),
+  t: z.number().int().nonnegative(),
+  preview: z.string(),
+});
+
+export const AgentSearchUserMessagesResponseSchema = z.object({
+  type: z.literal("agent.search.user_messages.response"),
+  payload: z.object({
+    requestId: z.string(),
+    results: z.array(AgentSearchUserMessagesResultSchema),
+    error: z.string().nullable(),
   }),
 });
 
@@ -4099,6 +4127,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentStatusMessageSchema,
   FetchAgentsResponseMessageSchema,
   FetchAgentHistoryResponseMessageSchema,
+  AgentSearchUserMessagesResponseSchema,
   FetchRecentProviderSessionsResponseMessageSchema,
   FetchWorkspacesResponseMessageSchema,
   ProjectAddResponseSchema,
@@ -4247,6 +4276,8 @@ export type FetchAgentsResponseMessage = z.infer<typeof FetchAgentsResponseMessa
 export type FetchAgentHistoryResponseMessage = z.infer<
   typeof FetchAgentHistoryResponseMessageSchema
 >;
+export type AgentSearchUserMessagesResult = z.infer<typeof AgentSearchUserMessagesResultSchema>;
+export type AgentSearchUserMessagesResponse = z.infer<typeof AgentSearchUserMessagesResponseSchema>;
 export type FetchRecentProviderSessionsResponseMessage = z.infer<
   typeof FetchRecentProviderSessionsResponseMessageSchema
 >;
@@ -4482,6 +4513,7 @@ export type GitHubSearchItem = z.infer<typeof GitHubSearchItemSchema>;
 export type GitHubSearchKind = z.infer<typeof GitHubSearchKindSchema>;
 export type GitHubSearchRequest = z.infer<typeof GitHubSearchRequestSchema>;
 export type GitHubSearchResponse = z.infer<typeof GitHubSearchResponseSchema>;
+export type AgentSearchUserMessagesRequest = z.infer<typeof AgentSearchUserMessagesRequestSchema>;
 export type CreatePaseoWorktreeRequest = z.infer<typeof CreatePaseoWorktreeRequestSchema>;
 export type DirectorySuggestionsRequest = z.infer<typeof DirectorySuggestionsRequestSchema>;
 export type DirectorySuggestionsResponse = z.infer<typeof DirectorySuggestionsResponseSchema>;

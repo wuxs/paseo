@@ -17,7 +17,9 @@ $PASEO_HOME/
 ├── daemon.log                           # Default log file (path configurable)
 ├── agents/
 │   └── {sanitized-cwd}/
-│       └── {agentId}.json               # One file per agent
+│       ├── {agentId}.json               # One file per agent
+│       ├── {agentId}.messages.jsonl     # User-authored message search index
+│       └── {agentId}.messages.backfilled # Marker: history backfill completed
 ├── schedules/
 │   └── {scheduleId}.json                # One file per schedule
 ├── chat/
@@ -67,6 +69,27 @@ Each agent is stored as a separate JSON file, grouped by project directory.
 | `attentionTimestamp` | `string?` (ISO 8601)                     | When attention was flagged                                                                                                                                                                                                                                                                                                                                                          |
 | `internal`           | `boolean?`                               | Whether this is a system-internal agent (loop workers, etc.)                                                                                                                                                                                                                                                                                                                        |
 | `archivedAt`         | `string?` (ISO 8601)                     | Soft-delete timestamp                                                                                                                                                                                                                                                                                                                                                               |
+
+### User Message Search Index
+
+**Path:** `$PASEO_HOME/agents/{project-dir}/{agentId}.messages.jsonl`
+
+Each line is one JSON object for a user-authored message sent through Paseo. The index is append-only and exists to support keyword search across archived/history sessions without scanning provider-specific transcript formats.
+
+| Field     | Type      | Description                       |
+| --------- | --------- | --------------------------------- |
+| `id`      | `string`  | Client message id when available  |
+| `agentId` | `string`  | Owning agent                      |
+| `cwd`     | `string?` | Agent working directory           |
+| `t`       | `number`  | Message timestamp in milliseconds |
+| `text`    | `string`  | Full user-authored message text   |
+| `preview` | `string`  | Short single-line UI preview      |
+
+Writes use `appendFile` instead of an atomic rename. The failure mode is one missing search hit, not a corrupt agent record. Search skips invalid JSONL lines. Results are ordered newest-first by `t`, tie-broken by `id`.
+
+The index is written eagerly as messages are sent, and backfilled once per agent (lazily, on first search) for sessions that predate the feature — read directly from the committed timeline so searching never resurrects an archived agent. Backfill reads the committed `user_message` rows, which carry the same client `messageId` as live appends, so re-running merges by id without duplicating. A sidecar `{agentId}.messages.backfilled` marker — not the existence of the index file — records that history backfill ran, so a live append never blocks pre-feature history from being indexed. Concurrent backfills of the same file are serialized by an in-process lock, and search de-dupes results by `{agentId, id}` as a final guard. Agent ids are validated as safe path segments before any sidecar read/write.
+
+Older files may carry a legacy `seq` field (formerly equal to `t`); it is accepted but ignored and no longer written.
 
 ### Nested: SerializableConfig
 

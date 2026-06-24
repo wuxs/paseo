@@ -2177,6 +2177,20 @@ export class AgentManager {
     await this.durableTimelineStore.deleteAgent(agentId);
   }
 
+  /**
+   * Read an agent's committed timeline rows directly from durable storage
+   * WITHOUT loading the agent into the manager. Returns [] when there is no
+   * durable store (in-memory mode) — callers must tolerate an empty result.
+   * Used by read-only consumers (e.g. message-index backfill) that must not
+   * resurrect archived agents as a side effect.
+   */
+  async getCommittedTimelineRows(agentId: string): Promise<AgentTimelineRow[]> {
+    if (!this.durableTimelineStore) {
+      return [];
+    }
+    return await this.durableTimelineStore.getCommittedRows(agentId);
+  }
+
   async getLastAssistantMessage(agentId: string): Promise<string | null> {
     const agent = this.agents.get(agentId);
     if (!agent) {
