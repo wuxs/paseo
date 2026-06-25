@@ -43,6 +43,7 @@ import {
 import { ContextWindowMeter } from "@/components/context-window-meter";
 import { useImageAttachmentPicker } from "@/hooks/use-image-attachment-picker";
 import { useSessionStore } from "@/stores/session-store";
+import type { UserMessageItem } from "@/types/stream";
 import { useFilePicker } from "@/hooks/use-file-picker";
 import { MessageInput, type MessageInputRef, type AttachmentMenuItem } from "./input/input";
 import type { ImageAttachment, MessagePayload } from "./types";
@@ -91,6 +92,7 @@ import type { KeyboardActionDefinition } from "@/keyboard/keyboard-action-dispat
 import type { MessageInputKeyboardActionKind } from "@/keyboard/actions";
 import { submitAgentInput } from "@/composer/submit";
 import {
+  buildComposerInputHistory,
   canNavigateComposerInputHistory,
   createComposerInputHistoryState,
   navigateComposerInputHistory,
@@ -135,6 +137,24 @@ function applyUserInput(
 ): void {
   historyRef.current = resetComposerInputHistoryNavigation(historyRef.current);
   setUserInput(text);
+}
+
+/**
+ * Read this session's user prompts (oldest first) straight from the store via
+ * getState() — a one-shot read on keypress, so the composer doesn't re-render on
+ * every stream update. Sorted by timestamp to be independent of head/tail order.
+ */
+function selectSessionUserMessageTexts(serverId: string, agentId: string): string[] {
+  const session = useSessionStore.getState().sessions[serverId];
+  if (!session) {
+    return [];
+  }
+  const head = session.agentStreamHead.get(agentId) ?? [];
+  const tail = session.agentStreamTail.get(agentId) ?? [];
+  return [...head, ...tail]
+    .filter((item): item is UserMessageItem => item.kind === "user_message")
+    .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+    .map((item) => item.text);
 }
 
 function resolveComposerButtonIconSize(): number {
@@ -1601,6 +1621,17 @@ export function Composer({
         return false;
       }
 
+      // (Re)entering navigation: rebuild entries from this session's prompts
+      // (newest last), with locally-recorded sends as a fallback. While the
+      // cursor is engaged we keep the snapshot stable across keypresses.
+      if (inputHistoryRef.current.cursor === null) {
+        const sessionTexts = selectSessionUserMessageTexts(serverId, agentId);
+        inputHistoryRef.current = buildComposerInputHistory(
+          [...sessionTexts, ...inputHistoryRef.current.entries],
+          appSettings.composerInputHistoryLimit,
+        );
+      }
+
       const result = navigateComposerInputHistory({
         state: inputHistoryRef.current,
         direction,
@@ -1616,7 +1647,14 @@ export function Composer({
       setCursorIndex(result.text.length);
       return true;
     },
-    [cursorIndex, setUserInput, userInput],
+    [
+      agentId,
+      appSettings.composerInputHistoryLimit,
+      cursorIndex,
+      serverId,
+      setUserInput,
+      userInput,
+    ],
   );
 
   const cancelButtonStyle = useMemo(

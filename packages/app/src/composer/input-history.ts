@@ -35,6 +35,22 @@ export function recordComposerInputHistory(
   return { entries: boundedEntries, cursor: null, draftBeforeNavigation: "" };
 }
 
+/**
+ * Build a fresh history state from an ordered list of prompt texts (oldest
+ * first, newest last). De-dupes and bounds via {@link recordComposerInputHistory},
+ * so callers can pass the session's user_message texts directly.
+ */
+export function buildComposerInputHistory(
+  texts: readonly string[],
+  maxEntries: number,
+): ComposerInputHistoryState {
+  let state = createComposerInputHistoryState();
+  for (const text of texts) {
+    state = recordComposerInputHistory(state, text, maxEntries);
+  }
+  return state;
+}
+
 export function resetComposerInputHistoryNavigation(
   state: ComposerInputHistoryState,
 ): ComposerInputHistoryState {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildComposerInputHistory,
   canNavigateComposerInputHistory,
   createComposerInputHistoryState,
   navigateComposerInputHistory,
@@ -79,5 +80,24 @@ describe("composer input history", () => {
       canNavigateComposerInputHistory({ key: "ArrowDown", text, cursorIndex: text.length }),
     ).toBe("next");
     expect(canNavigateComposerInputHistory({ key: "ArrowDown", text, cursorIndex: 4 })).toBeNull();
+  });
+
+  it("builds history from session prompts oldest-first, de-duped and bounded", () => {
+    const state = buildComposerInputHistory(["older", "dup", "dup", "  newest  ", ""], 50);
+    expect(state.entries).toEqual(["older", "dup", "newest"]);
+    expect(state.cursor).toBeNull();
+
+    // ArrowUp from such a state recalls the newest prompt first.
+    const previous = navigateComposerInputHistory({
+      state,
+      direction: "previous",
+      currentText: "draft",
+    });
+    expect(previous.text).toBe("newest");
+  });
+
+  it("bounds session-derived history to the configured limit", () => {
+    const state = buildComposerInputHistory(["a", "b", "c", "d"], 2);
+    expect(state.entries).toEqual(["c", "d"]);
   });
 });
