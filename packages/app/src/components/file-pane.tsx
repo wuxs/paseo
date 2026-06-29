@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { FileReadResult } from "@getpaseo/client/internal/daemon-client";
 import {
@@ -11,6 +11,9 @@ import {
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
+import { MarkdownToc } from "@/components/markdown/markdown-toc";
+import { createHeadingAnchorRules, parseMarkdownHeadings } from "@/components/markdown/headings";
+import { createSharedMarkdownRules } from "@/components/markdown/renderer";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useSessionStore, type ExplorerFile } from "@/stores/session-store";
 import { useWebScrollViewScrollbar } from "@/components/use-web-scrollbar";
@@ -200,6 +203,23 @@ function FilePreviewBody({
   const isMarkdownFile =
     preview?.kind === "text" && isRenderedMarkdownFile(filePath) && !location.lineStart;
 
+  const markdownHeadings = useMemo(
+    () => (isMarkdownFile ? parseMarkdownHeadings(preview?.content ?? "") : []),
+    [isMarkdownFile, preview?.content],
+  );
+  // Merge heading anchors over the shared rules so the TOC can scroll to a
+  // heading by id on web. `rules` replaces the shared set entirely, so spread.
+  const markdownRules = useMemo(
+    () => ({ ...createSharedMarkdownRules(), ...createHeadingAnchorRules() }),
+    [],
+  );
+  const handleSelectHeading = useCallback((heading: { slug: string }) => {
+    if (!isWeb) {
+      return;
+    }
+    document.getElementById(heading.slug)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   const previewScrollRef = useRef<RNScrollView>(null);
   const webScrollbarStyle = useWebScrollbarStyle();
   const scrollbar = useWebScrollViewScrollbar(previewScrollRef, {
@@ -269,6 +289,9 @@ function FilePreviewBody({
     if (isMarkdownFile) {
       return (
         <View style={styles.previewScrollContainer}>
+          {markdownHeadings.length > 0 ? (
+            <MarkdownToc headings={markdownHeadings} onSelectHeading={handleSelectHeading} />
+          ) : null}
           <RNScrollView
             ref={previewScrollRef}
             style={styles.previewContent}
@@ -279,7 +302,7 @@ function FilePreviewBody({
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={!showDesktopWebScrollbar}
           >
-            <MarkdownRenderer text={preview.content ?? ""} />
+            <MarkdownRenderer text={preview.content ?? ""} rules={markdownRules} />
           </RNScrollView>
           {scrollbar.overlay}
         </View>
