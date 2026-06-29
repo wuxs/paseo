@@ -27,6 +27,23 @@ describe("parseMarkdownHeadings", () => {
     expect(headings.map((h) => h.text)).toEqual(["Real heading", "After code"]);
   });
 
+  it("does not close a longer fence with a shorter one of the same char", () => {
+    // A 3-backtick fence must not close a 4-backtick block (CommonMark).
+    const headings = parseMarkdownHeadings(
+      [
+        "# Before",
+        "````",
+        "# Inside the long fence",
+        "```",
+        "still inside",
+        "````",
+        "## After",
+      ].join("\n"),
+    );
+
+    expect(headings.map((h) => h.text)).toEqual(["Before", "After"]);
+  });
+
   it("extracts setext headings", () => {
     const headings = parseMarkdownHeadings("Title One\n===\n\nTitle Two\n---");
 

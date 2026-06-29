@@ -106,14 +106,16 @@ function OutlineRow({ entry, onSelectEntry }: OutlineRowProps) {
   const handlePress = useCallback(() => onSelectEntry?.(entry), [entry, onSelectEntry]);
   const handleToggleExpand = useCallback(() => setExpanded((value) => !value), []);
   const handleCopy = useCallback(async () => {
-    const text = fullContent ?? entry.title;
+    // Copy the original (untrimmed) content so leading/trailing blank lines and
+    // indentation are preserved; `fullContent` is only trimmed for display.
+    const text = entry.content ?? entry.title;
     try {
       await Clipboard.setStringAsync(text);
       toast.copied();
     } catch {
       toast.error(t("common.errors.generic"));
     }
-  }, [entry.title, fullContent, t, toast]);
+  }, [entry.content, entry.title, t, toast]);
 
   const content = (
     <>
@@ -157,6 +159,7 @@ function OutlineRow({ entry, onSelectEntry }: OutlineRowProps) {
       <ContextMenuTrigger
         style={rowPressableStyle}
         onPress={handlePress}
+        enabledOnMobile
         accessibilityRole="button"
         accessibilityLabel={t("agentStream.outline.jumpTo", { title: entry.title })}
         testID={`agent-stream-outline-row-${entry.id}`}

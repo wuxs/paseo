@@ -40,6 +40,7 @@ export function parseMarkdownHeadings(markdown: string): MarkdownHeading[] {
   const headings: MarkdownHeading[] = [];
   let inFence = false;
   let fenceMarker = "";
+  let fenceLength = 0;
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
@@ -47,12 +48,17 @@ export function parseMarkdownHeadings(markdown: string): MarkdownHeading[] {
     const fenceMatch = FENCE_RE.exec(line);
     if (fenceMatch) {
       const marker = fenceMatch[2][0];
+      const length = fenceMatch[2].length;
       if (!inFence) {
         inFence = true;
         fenceMarker = marker;
-      } else if (marker === fenceMarker) {
+        fenceLength = length;
+      } else if (marker === fenceMarker && length >= fenceLength) {
+        // CommonMark: a fence only closes a block opened by the same char with
+        // a length at least equal to the opener's.
         inFence = false;
         fenceMarker = "";
+        fenceLength = 0;
       }
       continue;
     }
@@ -90,6 +96,23 @@ function stripInlineMarkdown(text: string): string {
   return text.replace(/[`*_~]/g, "").trim();
 }
 
+interface MarkdownAstNode {
+  key: string;
+  content: string;
+  children?: MarkdownAstNode[];
+}
+
+/**
+ * The library leaves a heading node's `content` empty; the text lives in its
+ * child inline tokens. Walk them so the slug matches what the parser produced.
+ */
+function nodeToText(node: MarkdownAstNode): string {
+  if (node.content) {
+    return node.content;
+  }
+  return (node.children ?? []).map((child) => nodeToText(child)).join("");
+}
+
 /**
  * Render-rule overrides that tag each heading with a `nativeID` matching
  * {@link slugifyHeading}, so the TOC can scroll to a heading by id (web).
@@ -100,12 +123,12 @@ export function createHeadingAnchorRules(): HeadingRules {
   const make = (level: 1 | 2 | 3 | 4 | 5 | 6) => {
     const styleKey = `heading${level}` as const;
     return (
-      node: { key: string; content: string },
+      node: MarkdownAstNode,
       children: ReactNode[],
       _parent: unknown,
       styles: MarkdownStyles,
     ) => (
-      <View key={node.key} nativeID={slugifyHeading(node.content)} style={styles[styleKey]}>
+      <View key={node.key} nativeID={slugifyHeading(nodeToText(node))} style={styles[styleKey]}>
         {children}
       </View>
     );
