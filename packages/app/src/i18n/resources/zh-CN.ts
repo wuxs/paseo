@@ -177,6 +177,9 @@ export const zhCN: TranslationResources = {
       empty: "暂无大纲项",
       count: "{{count}} 项",
       jumpTo: "跳转到 {{title}}",
+      expand: "显示完整内容",
+      collapse: "收起完整内容",
+      copyContent: "复制内容",
       kinds: {
         user_prompt: "提示",
         plan: "计划",
@@ -1357,6 +1360,8 @@ export const zhCN: TranslationResources = {
       binaryPreviewUnavailable: "二进制预览不可用",
       failedToLoad: "加载文件失败",
       failedToLoadPreview: "加载文件预览失败",
+      outline: "大纲",
+      outlineToggle: "切换大纲",
     },
   },
   toolCallDetails: {

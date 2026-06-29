@@ -175,6 +175,9 @@ export const en = {
       empty: "No outline items yet",
       count: "{{count}} items",
       jumpTo: "Jump to {{title}}",
+      expand: "Show full content",
+      collapse: "Hide full content",
+      copyContent: "Copy content",
       kinds: {
         user_prompt: "Prompt",
         plan: "Plan",
@@ -1381,6 +1384,8 @@ export const en = {
       binaryPreviewUnavailable: "Binary preview unavailable",
       failedToLoad: "Failed to load file",
       failedToLoadPreview: "Failed to load file preview",
+      outline: "Outline",
+      outlineToggle: "Toggle outline",
     },
   },
   toolCallDetails: {

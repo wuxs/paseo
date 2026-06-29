@@ -1,15 +1,24 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View, type PressableStateCallbackType } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
+import * as Clipboard from "expo-clipboard";
 import {
   AlertCircle,
   CheckSquare,
+  ChevronRight,
   FileStack,
   ListTree,
   MessageSquare,
   Wrench,
 } from "lucide-react-native";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { useToast } from "@/contexts/toast-context";
 import type { Theme } from "@/styles/theme";
 import type { AgentStreamOutlineEntry, AgentStreamOutlineKind } from "./outline";
 
@@ -24,12 +33,17 @@ interface OutlineIconProps {
 
 const ThemedAlertCircle = withUnistyles(AlertCircle);
 const ThemedCheckSquare = withUnistyles(CheckSquare);
+const ThemedChevronRight = withUnistyles(ChevronRight);
 const ThemedFileStack = withUnistyles(FileStack);
 const ThemedListTree = withUnistyles(ListTree);
 const ThemedMessageSquare = withUnistyles(MessageSquare);
 const ThemedWrench = withUnistyles(Wrench);
 
 const iconColorMapping = (theme: Theme) => ({
+  color: theme.colors.foregroundMuted,
+});
+
+const chevronColorMapping = (theme: Theme) => ({
   color: theme.colors.foregroundMuted,
 });
 
@@ -81,42 +95,80 @@ interface OutlineRowProps {
 
 function OutlineRow({ entry, onSelectEntry }: OutlineRowProps) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const [expanded, setExpanded] = useState(false);
   const subtitle = formatSubtitle(t, entry);
+
+  // Full content differs from the single-line title (multi-line or longer) → offer expand.
+  const fullContent = entry.content?.trim();
+  const hasExpandableContent = Boolean(fullContent) && fullContent !== entry.title;
+
   const handlePress = useCallback(() => onSelectEntry?.(entry), [entry, onSelectEntry]);
+  const handleToggleExpand = useCallback(() => setExpanded((value) => !value), []);
+  const handleCopy = useCallback(async () => {
+    const text = fullContent ?? entry.title;
+    try {
+      await Clipboard.setStringAsync(text);
+      toast.copied();
+    } catch {
+      toast.error(t("common.errors.generic"));
+    }
+  }, [entry.title, fullContent, t, toast]);
+
   const content = (
     <>
       <View style={outlineStyles.rowIcon}>
         <OutlineIcon kind={entry.kind} />
       </View>
       <View style={outlineStyles.rowText}>
-        <Text style={outlineStyles.rowTitle} numberOfLines={2}>
-          {entry.title}
-        </Text>
+        {expanded && fullContent ? (
+          <Text style={outlineStyles.rowContent}>{fullContent}</Text>
+        ) : (
+          <Text style={outlineStyles.rowTitle} numberOfLines={2}>
+            {entry.title}
+          </Text>
+        )}
         <Text style={outlineStyles.rowSubtitle} numberOfLines={1}>
           {subtitle}
         </Text>
       </View>
+      {hasExpandableContent ? (
+        <Pressable
+          hitSlop={8}
+          onPress={handleToggleExpand}
+          style={outlineStyles.expandButton}
+          accessibilityRole="button"
+          accessibilityLabel={
+            expanded ? t("agentStream.outline.collapse") : t("agentStream.outline.expand")
+          }
+        >
+          <ThemedChevronRight
+            size={16}
+            style={expanded ? outlineStyles.chevronExpanded : undefined}
+            uniProps={chevronColorMapping}
+          />
+        </Pressable>
+      ) : null}
     </>
   );
 
-  if (!onSelectEntry) {
-    return (
-      <View style={outlineStyles.row} testID={`agent-stream-outline-row-${entry.id}`}>
-        {content}
-      </View>
-    );
-  }
-
   return (
-    <Pressable
-      style={rowPressableStyle}
-      onPress={handlePress}
-      accessibilityRole="button"
-      accessibilityLabel={t("agentStream.outline.jumpTo", { title: entry.title })}
-      testID={`agent-stream-outline-row-${entry.id}`}
-    >
-      {content}
-    </Pressable>
+    <ContextMenu>
+      <ContextMenuTrigger
+        style={rowPressableStyle}
+        onPress={handlePress}
+        accessibilityRole="button"
+        accessibilityLabel={t("agentStream.outline.jumpTo", { title: entry.title })}
+        testID={`agent-stream-outline-row-${entry.id}`}
+      >
+        {content}
+      </ContextMenuTrigger>
+      <ContextMenuContent align="end" width={220}>
+        <ContextMenuItem onSelect={handleCopy} testID={`agent-stream-outline-copy-${entry.id}`}>
+          {t("agentStream.outline.copyContent")}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 
@@ -206,6 +258,21 @@ const outlineStyles = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,
     lineHeight: 19,
+  },
+  rowContent: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
+    lineHeight: 19,
+  },
+  expandButton: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  chevronExpanded: {
+    transform: [{ rotate: "90deg" }],
   },
   rowSubtitle: {
     color: theme.colors.foregroundMuted,

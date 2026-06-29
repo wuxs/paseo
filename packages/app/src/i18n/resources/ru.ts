@@ -177,6 +177,9 @@ export const ru: TranslationResources = {
       empty: "Элементов плана пока нет",
       count: "{{count}} элементов",
       jumpTo: "Перейти к {{title}}",
+      expand: "Показать полное содержимое",
+      collapse: "Скрыть полное содержимое",
+      copyContent: "Скопировать содержимое",
       kinds: {
         user_prompt: "Запрос",
         plan: "План",
@@ -1402,6 +1405,8 @@ export const ru: TranslationResources = {
       binaryPreviewUnavailable: "Предварительный просмотр двоичного файла недоступен.",
       failedToLoad: "Не удалось загрузить файл",
       failedToLoadPreview: "Не удалось загрузить предварительный просмотр файла.",
+      outline: "Структура",
+      outlineToggle: "Свернуть/развернуть структуру",
     },
   },
   toolCallDetails: {

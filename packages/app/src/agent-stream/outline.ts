@@ -14,6 +14,8 @@ export interface AgentStreamOutlineEntry {
   itemId: string;
   kind: AgentStreamOutlineKind;
   title: string;
+  /** Full untruncated text behind the entry, when available (e.g. the whole user prompt). */
+  content?: string;
   subtitleKey?: AgentStreamOutlineSubtitleKey;
   subtitleCount?: number;
   timestamp: Date;
@@ -61,6 +63,7 @@ function createEntry(input: {
   item: StreamItem;
   kind: AgentStreamOutlineKind;
   title: string;
+  content?: string;
   subtitleKey?: AgentStreamOutlineSubtitleKey;
   subtitleCount?: number;
 }): AgentStreamOutlineEntry {
@@ -69,6 +72,7 @@ function createEntry(input: {
     itemId: input.item.id,
     kind: input.kind,
     title: input.title,
+    content: input.content,
     subtitleKey: input.subtitleKey,
     subtitleCount: input.subtitleCount,
     timestamp: input.item.timestamp,
@@ -90,6 +94,13 @@ function getPlanTitle(item: ToolCallItem): string | null {
   return firstContentLine(detail.text);
 }
 
+function getPlanContent(item: ToolCallItem): string | undefined {
+  if (item.payload.source !== "agent" || item.payload.data.detail.type !== "plan") {
+    return undefined;
+  }
+  return item.payload.data.detail.text;
+}
+
 function getFailedToolTitle(item: ToolCallItem): string | null {
   const status = item.payload.data.status;
   if (status !== "failed") {
@@ -106,6 +117,7 @@ function buildOutlineEntry(item: StreamItem): AgentStreamOutlineEntry | null {
         item,
         kind: "user_prompt",
         title: title ?? i18n.t("agentStream.outline.fallbacks.userPrompt"),
+        content: item.text,
         subtitleKey: "userPrompt",
       });
     }
@@ -117,6 +129,7 @@ function buildOutlineEntry(item: StreamItem): AgentStreamOutlineEntry | null {
           item,
           kind: "plan",
           title: planTitle,
+          content: getPlanContent(item),
           subtitleKey: "plan",
         });
       }

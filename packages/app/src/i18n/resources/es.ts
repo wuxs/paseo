@@ -177,6 +177,9 @@ export const es: TranslationResources = {
       empty: "Aún no hay elementos de esquema",
       count: "{{count}} elementos",
       jumpTo: "Ir a {{title}}",
+      expand: "Mostrar contenido completo",
+      collapse: "Ocultar contenido completo",
+      copyContent: "Copiar contenido",
       kinds: {
         user_prompt: "Prompt",
         plan: "Plan",
@@ -1410,6 +1413,8 @@ export const es: TranslationResources = {
       binaryPreviewUnavailable: "Vista previa binaria no disponible",
       failedToLoad: "No se pudo cargar el archivo",
       failedToLoadPreview: "No se pudo cargar la vista previa del archivo",
+      outline: "Esquema",
+      outlineToggle: "Alternar esquema",
     },
   },
   toolCallDetails: {

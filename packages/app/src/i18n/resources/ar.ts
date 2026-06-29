@@ -177,6 +177,9 @@ export const ar: TranslationResources = {
       empty: "لا توجد عناصر مخطط بعد",
       count: "{{count}} عناصر",
       jumpTo: "انتقل إلى {{title}}",
+      expand: "إظهار المحتوى الكامل",
+      collapse: "إخفاء المحتوى الكامل",
+      copyContent: "نسخ المحتوى",
       kinds: {
         user_prompt: "مطالبة",
         plan: "خطة",
@@ -1374,6 +1377,8 @@ export const ar: TranslationResources = {
       binaryPreviewUnavailable: "المعاينة الثنائية غير متاحة",
       failedToLoad: "فشل تحميل الملف",
       failedToLoadPreview: "فشل تحميل معاينة الملف",
+      outline: "المخطط",
+      outlineToggle: "تبديل المخطط",
     },
   },
   toolCallDetails: {

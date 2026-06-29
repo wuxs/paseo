@@ -25,10 +25,20 @@ describe("buildAgentStreamOutline", () => {
         itemId: "user-1",
         kind: "user_prompt",
         title: "Build a session outline",
+        content: "\n\n  Build a session outline\nwith the rest below",
         subtitleKey: "userPrompt",
         timestamp,
       },
     ]);
+  });
+
+  it("carries the full multi-line user prompt as content for expand/copy", () => {
+    const outline = buildAgentStreamOutline([
+      userMessage("user-1", "First line\nsecond line\nthird line"),
+    ]);
+
+    expect(outline[0]?.title).toBe("First line");
+    expect(outline[0]?.content).toBe("First line\nsecond line\nthird line");
   });
 
   it("extracts plan titles from agent plan tool calls", () => {
@@ -60,6 +70,7 @@ describe("buildAgentStreamOutline", () => {
         itemId: "plan-1",
         kind: "plan",
         title: "Implementation plan",
+        content: "## Implementation plan\n\n- Add model",
         subtitleKey: "plan",
         timestamp,
       },

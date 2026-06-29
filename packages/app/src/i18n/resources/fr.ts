@@ -178,6 +178,9 @@ export const fr: TranslationResources = {
       empty: "Aucun élément de plan pour l'instant",
       count: "{{count}} éléments",
       jumpTo: "Aller à {{title}}",
+      expand: "Afficher tout le contenu",
+      collapse: "Masquer tout le contenu",
+      copyContent: "Copier le contenu",
       kinds: {
         user_prompt: "Invite",
         plan: "Plan",
@@ -1413,6 +1416,8 @@ export const fr: TranslationResources = {
       binaryPreviewUnavailable: "Aperçu binaire indisponible",
       failedToLoad: "Échec du chargement du fichier",
       failedToLoadPreview: "Échec du chargement de l'aperçu du fichier",
+      outline: "Plan",
+      outlineToggle: "Basculer le plan",
     },
   },
   toolCallDetails: {
