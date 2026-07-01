@@ -289,6 +289,7 @@ export const fr: TranslationResources = {
       hostOffline: "Hosthors ligne",
       runningAgent: "Cet agent est toujours en cours d'exécution. L’archiver arrêtera l’agent.",
       archive: "Archive",
+      stop: "Arrêter le processus",
     },
   },
   message: {

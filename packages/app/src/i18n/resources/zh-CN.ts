@@ -284,8 +284,9 @@ export const zhCN: TranslationResources = {
     },
     archiveSheet: {
       hostOffline: "Host 离线",
-      runningAgent: "此 Agent 仍在运行。归档会停止该 Agent。",
+      runningAgent: "此 Agent 仍在运行。可停止进程保留标签页，或归档移除该 Agent。",
       archive: "归档",
+      stop: "停止进程",
     },
   },
   message: {

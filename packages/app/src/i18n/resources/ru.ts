@@ -288,6 +288,7 @@ export const ru: TranslationResources = {
       hostOffline: "Host оффлайн",
       runningAgent: "Этот агент все еще работает. Архивирование остановит агент.",
       archive: "Архив",
+      stop: "Остановить процесс",
     },
   },
   message: {

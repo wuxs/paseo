@@ -286,6 +286,7 @@ export const ar: TranslationResources = {
       hostOffline: "Host غير متصل",
       runningAgent: "هذا الوكيل لا يزال قيد التشغيل. ستؤدي أرشفته إلى إيقاف الوكيل.",
       archive: "أرشيف",
+      stop: "إيقاف العملية",
     },
   },
   message: {

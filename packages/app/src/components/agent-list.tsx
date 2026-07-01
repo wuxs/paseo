@@ -14,6 +14,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useIsCompactFormFactor } from "@/constants/layout";
+import { isWeb } from "@/constants/platform";
 import { formatTimeAgo } from "@/utils/time";
 import { type AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { useSessionStore } from "@/stores/session-store";
@@ -190,6 +191,18 @@ function SessionRow({
 
   const handlePress = useCallback(() => onPress(agent), [onPress, agent]);
   const handleLongPress = useCallback(() => onLongPress(agent), [onLongPress, agent]);
+  const webContextMenuProps = useMemo(
+    () =>
+      isWeb
+        ? {
+            onContextMenu: (event: { preventDefault: () => void }) => {
+              event.preventDefault();
+              onLongPress(agent);
+            },
+          }
+        : null,
+    [onLongPress, agent],
+  );
 
   const sessionTitleStyle = useMemo(
     () => [styles.sessionTitle, isSelected && styles.sessionTitleHighlighted],
@@ -206,6 +219,7 @@ function SessionRow({
       style={pressableStyle}
       onPress={handlePress}
       onLongPress={handleLongPress}
+      {...webContextMenuProps}
       testID={`agent-row-${agent.serverId}-${agent.id}`}
     >
       <View style={styles.rowContent}>
@@ -359,23 +373,9 @@ export function AgentList({
     [isActionSheetVisible, onAgentSelect, queryClient],
   );
 
-  const handleAgentLongPress = useCallback(
-    (agent: AggregatedAgent) => {
-      const isRunning = agent.status === "running";
-      if (isRunning) {
-        setActionAgent(agent);
-        return;
-      }
-
-      const client = useSessionStore.getState().sessions[agent.serverId]?.client ?? null;
-      if (!client) {
-        setActionAgent(agent);
-        return;
-      }
-      void archiveAgent({ serverId: agent.serverId, agentId: agent.id }).catch(() => {});
-    },
-    [archiveAgent],
-  );
+  const handleAgentLongPress = useCallback((agent: AggregatedAgent) => {
+    setActionAgent(agent);
+  }, []);
 
   const handleCloseActionSheet = useCallback(() => {
     setActionAgent(null);
@@ -389,6 +389,16 @@ export function AgentList({
     void archiveAgent({ serverId: actionAgent.serverId, agentId: actionAgent.id }).catch(() => {});
     setActionAgent(null);
   }, [actionAgent, actionClient, archiveAgent]);
+
+  const handleStopAgentProcess = useCallback(() => {
+    if (!actionAgent || !actionClient) {
+      return;
+    }
+    void actionClient.cancelAgent(actionAgent.id).catch((error) => {
+      console.error("[AgentList] Failed to stop agent process:", error);
+    });
+    setActionAgent(null);
+  }, [actionAgent, actionClient]);
 
   const flatItems = useMemo((): FlatListItem[] => {
     const buckets = new Map<DateSectionKey, AggregatedAgent[]>();
@@ -450,6 +460,16 @@ export function AgentList({
     () => [styles.sheetArchiveText, isActionDaemonUnavailable && styles.sheetArchiveTextDisabled],
     [isActionDaemonUnavailable],
   );
+  const sheetStopTextStyle = useMemo(
+    () => [styles.sheetStopText, isActionDaemonUnavailable && styles.sheetArchiveTextDisabled],
+    [isActionDaemonUnavailable],
+  );
+
+  const sheetTitleText = useMemo(() => {
+    if (isActionDaemonUnavailable) return t("agentList.archiveSheet.hostOffline");
+    if (actionAgent?.status === "running") return t("agentList.archiveSheet.runningAgent");
+    return actionAgent?.title ?? t("agentList.fallbackTitle");
+  }, [isActionDaemonUnavailable, actionAgent, t]);
 
   const refreshControl = useMemo(
     () =>
@@ -488,11 +508,7 @@ export function AgentList({
           <Pressable style={styles.sheetBackdrop} onPress={handleCloseActionSheet} />
           <View style={sheetContainerStyle}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>
-              {isActionDaemonUnavailable
-                ? t("agentList.archiveSheet.hostOffline")
-                : t("agentList.archiveSheet.runningAgent")}
-            </Text>
+            <Text style={styles.sheetTitle}>{sheetTitleText}</Text>
             <View style={styles.sheetButtonRow}>
               <Pressable
                 style={SHEET_CANCEL_BUTTON_STYLE}
@@ -501,6 +517,16 @@ export function AgentList({
               >
                 <Text style={styles.sheetCancelText}>{t("common.actions.cancel")}</Text>
               </Pressable>
+              {actionAgent?.status === "running" ? (
+                <Pressable
+                  disabled={isActionDaemonUnavailable}
+                  style={SHEET_STOP_BUTTON_STYLE}
+                  onPress={handleStopAgentProcess}
+                  testID="agent-action-stop"
+                >
+                  <Text style={sheetStopTextStyle}>{t("agentList.archiveSheet.stop")}</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 disabled={isActionDaemonUnavailable}
                 style={SHEET_ARCHIVE_BUTTON_STYLE}
@@ -731,7 +757,18 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.semibold,
     fontSize: theme.fontSize.base,
   },
+  sheetStopButton: {
+    backgroundColor: theme.colors.surface1,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  sheetStopText: {
+    color: theme.colors.primary,
+    fontWeight: theme.fontWeight.semibold,
+    fontSize: theme.fontSize.base,
+  },
 }));
 
 const SHEET_CANCEL_BUTTON_STYLE = [styles.sheetButton, styles.sheetCancelButton];
 const SHEET_ARCHIVE_BUTTON_STYLE = [styles.sheetButton, styles.sheetArchiveButton];
+const SHEET_STOP_BUTTON_STYLE = [styles.sheetButton, styles.sheetStopButton];

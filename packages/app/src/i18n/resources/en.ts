@@ -283,8 +283,10 @@ export const en = {
     },
     archiveSheet: {
       hostOffline: "Host offline",
-      runningAgent: "This agent is still running. Archiving it will stop the agent.",
+      runningAgent:
+        "This agent is still running. Stop the process to keep the tab, or archive to remove it.",
       archive: "Archive",
+      stop: "Stop process",
     },
   },
   message: {
