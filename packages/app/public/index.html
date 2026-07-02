@@ -12,7 +12,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
     />
-    <link rel="manifest" href="/manifest.json" />
+    <!-- crossorigin="use-credentials": browsers fetch manifest without cookies
+         by default; the auth proxy in front of the app otherwise returns 401. -->
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>%WEB_TITLE%</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->

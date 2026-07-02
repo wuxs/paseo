@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { createRequire } from "node:module";
+import cliPackageJson from "../../../package.json" with { type: "json" };
 import { getOrCreateServerId, findExecutable, execCommand } from "@getpaseo/server";
 import { connectToDaemon } from "../../utils/client.js";
 import type { CommandOptions, ListResult, OutputSchema } from "../../output/index.js";
@@ -46,7 +46,6 @@ interface CliPackageJson {
   version?: unknown;
 }
 
-const require = createRequire(import.meta.url);
 
 function normalizeError(error: unknown): string {
   if (error instanceof Error) {
@@ -70,13 +69,9 @@ function appendNote(current: string | undefined, next: string | undefined): stri
 }
 
 function resolveCliVersion(): string {
-  try {
-    const packageJson = require("../../../package.json") as CliPackageJson;
-    if (typeof packageJson.version === "string" && packageJson.version.trim().length > 0) {
-      return packageJson.version.trim();
-    }
-  } catch {
-    // Fall through.
+  const pkg = cliPackageJson as CliPackageJson;
+  if (typeof pkg.version === "string" && pkg.version.trim().length > 0) {
+    return pkg.version.trim();
   }
   return "unknown";
 }
